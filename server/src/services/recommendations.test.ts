@@ -7,6 +7,7 @@ import {
 } from './recommendations.js';
 import { TeamServiceError } from './teamErrors.js';
 import type { AvailableCandidateCard } from './availability.service.js';
+import type { FullParticipantProfileRecord } from '../db/profile.repository.js';
 import type { Participant, Team, TeamVacancy } from '../db/types.js';
 
 const ownerId = '11111111-1111-4111-8111-111111111111';
@@ -88,16 +89,12 @@ function baseRecDeps(
   teamsRepo: {
     getTeamViewParts: ReturnType<typeof vi.fn>;
     listConfirmedParticipantIdsForTeam?: ReturnType<typeof vi.fn>;
-    listConfirmedParticipantIdsForEvent?: ReturnType<typeof vi.fn>;
   },
   listCandidates: () => Promise<AvailableCandidateCard[]>,
   extra: Partial<Parameters<typeof getRecommendationsForOpenSlot>[3]> = {}
 ) {
-  const defaultConfirmedTeam = teamsRepo.listConfirmedParticipantIdsForTeam
-    ? teamsRepo.listConfirmedParticipantIdsForTeam
-    : teamsRepo.listConfirmedParticipantIdsForEvent
-      ? teamsRepo.listConfirmedParticipantIdsForEvent
-      : vi.fn().mockResolvedValue([ownerId]);
+  const defaultConfirmedTeam = teamsRepo.listConfirmedParticipantIdsForTeam ??
+    vi.fn().mockResolvedValue([ownerId]);
 
   return {
     teamsRepo: {
@@ -141,7 +138,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy()],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn().mockResolvedValue([ownerId]),
+      listConfirmedParticipantIdsForTeam: vi.fn().mockResolvedValue([ownerId]),
     };
 
     const result = await getRecommendationsForOpenSlot(
@@ -180,7 +177,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy()],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn().mockResolvedValue([ownerId, otherId]),
+      listConfirmedParticipantIdsForTeam: vi.fn().mockResolvedValue([ownerId, otherId]),
     };
 
     const result = await getRecommendationsForOpenSlot(
@@ -196,7 +193,7 @@ describe('getRecommendationsForOpenSlot', () => {
     expect(result.exclusions.confirmed).toBe(1);
   });
 
-  it('revalidates and drops suspended or not-looking candidates (FR-046)', async () => {
+  it.each(['ok', 'degraded'] as const)('revalidates eligibility for %s recommendations (FR-046)', async (status) => {
     const teamsRepo = {
       getTeamViewParts: vi.fn().mockResolvedValue({
         team: baseTeam(),
@@ -204,10 +201,11 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy()],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn().mockResolvedValue([ownerId]),
+      listConfirmedParticipantIdsForTeam: vi.fn().mockResolvedValue([ownerId]),
     };
 
     const suspendedId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const unverifiedId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const notLookingId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab';
 
     const result = await getRecommendationsForOpenSlot(ownerId, teamId, vacancyId, {
@@ -215,12 +213,15 @@ describe('getRecommendationsForOpenSlot', () => {
       listCandidates: async () => [
         candidate(otherId),
         candidate(suspendedId),
+        candidate(unverifiedId),
         candidate(notLookingId),
       ],
+      computeScore: status === 'degraded' ? () => { throw new Error('Scoring unavailable'); } : undefined,
       revalidateEligibility: true,
       participantsRepo: {
         findById: vi.fn(async (id: string) => {
           if (id === suspendedId) return { ...activePart(id), is_suspended: true };
+          if (id === unverifiedId) return { ...activePart(id), is_verified: false };
           return activePart(id);
         }),
       },
@@ -236,10 +237,11 @@ describe('getRecommendationsForOpenSlot', () => {
       },
     });
 
+    expect(result.status).toBe(status);
     expect(result.candidates.map((c) => c.participantId)).toEqual([otherId]);
-    expect(result.exclusions.inactive).toBe(1);
+    expect(result.exclusions.inactive).toBe(2);
     expect(result.exclusions.unavailable).toBe(1);
-    expect(result.exclusions.totalExcluded).toBe(2);
+    expect(result.exclusions.totalExcluded).toBe(3);
   });
 
   it('denies non-owners at the service layer', async () => {
@@ -250,7 +252,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy()],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn(),
+      listConfirmedParticipantIdsForTeam: vi.fn(),
     };
 
     await expect(
@@ -271,7 +273,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn(),
+      listConfirmedParticipantIdsForTeam: vi.fn(),
     };
 
     await expect(
@@ -292,7 +294,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy({ status: 'Filled' })],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn(),
+      listConfirmedParticipantIdsForTeam: vi.fn(),
     };
 
     await expect(
@@ -313,7 +315,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy()],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn(),
+      listConfirmedParticipantIdsForTeam: vi.fn(),
     };
 
     await expect(
@@ -334,7 +336,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy()],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn().mockResolvedValue([ownerId]),
+      listConfirmedParticipantIdsForTeam: vi.fn().mockResolvedValue([ownerId]),
     };
 
     const result = await getRecommendationsForOpenSlot(
@@ -355,6 +357,85 @@ describe('getRecommendationsForOpenSlot', () => {
     expect(result.candidates[0].participantId).toBe(otherId);
   });
 
+  it('uses the same permitted profile fields for ranked and unranked candidates', async () => {
+    const hiddenId = 'hidden';
+    const missingProfileId = 'missing-profile';
+    const incompleteProfileId = 'incomplete-profile';
+    const findAvailability = async (participantId: string) => ({
+      participantId,
+      isLooking: true,
+      desiredRole: 'Frontend' as const,
+      commitmentHours: 10,
+      goal: 'Project Completion' as const,
+      updatedAt: null,
+    });
+    const availabilityRepo = {
+      findByParticipantId: findAvailability,
+      findAllActiveLooking: () => Promise.all(
+        [otherId, hiddenId, missingProfileId, incompleteProfileId].map(findAvailability)
+      ),
+      upsertByParticipantId: vi.fn(),
+    };
+    const participantsRepo = { findById: async (id: string) => activePart(id) };
+    const getFullProfile = async (id: string): Promise<FullParticipantProfileRecord> => ({
+      profile: id === missingProfileId ? null : {
+        participant_id: id,
+        handle: id === incompleteProfileId ? null : 'candidate-dev',
+        primary_role: 'Frontend',
+        institution: 'College',
+        shared_contact_handle: '@teammates-only',
+        moderation_status: id === hiddenId ? 'Hidden' : undefined,
+        created_at: '',
+        updated_at: '',
+      },
+      skills: [{ id: 'skill', participant_id: id, skill_name: 'React', created_at: '' }],
+      portfolios: [{
+        id: 'portfolio',
+        participant_id: id,
+        url: 'https://example.com/candidate',
+        label: null,
+        created_at: '',
+        updated_at: '',
+      }],
+    });
+    const deps = {
+      teamsRepo: {
+        getTeamViewParts: vi.fn().mockResolvedValue({
+          team: baseTeam(),
+          members: [],
+          vacancies: [openVacancy()],
+        }),
+        listConfirmedParticipantIdsForTeam: vi.fn().mockResolvedValue([ownerId]),
+      },
+      availabilityRepo,
+      participantsRepo,
+      availabilityDeps: { availabilityRepo, participantsRepo, profileRepo: { getFullProfile } },
+    };
+    const ranked = await getRecommendationsForOpenSlot(ownerId, teamId, vacancyId, deps);
+    const degraded = await getRecommendationsForOpenSlot(ownerId, teamId, vacancyId, {
+      ...deps,
+      computeScore: () => { throw new Error('Scoring unavailable'); },
+    });
+
+    const permittedCard = {
+      participantId: otherId,
+      displayName: 'Participant',
+      handle: 'candidate-dev',
+      primaryRole: 'Frontend',
+      desiredRole: 'Frontend',
+      skills: ['React'],
+      commitmentHours: 10,
+      goal: 'Project Completion',
+    };
+    expect(ranked.status).toBe('ok');
+    expect(ranked.candidates).toMatchObject([{ ...permittedCard, rank: 1 }]);
+    expect(degraded.status).toBe('degraded');
+    expect(degraded.candidates).toEqual([permittedCard]);
+    expect(JSON.stringify([ranked, degraded])).not.toMatch(
+      /sharedContact|teammates-only|firebase|@example\.com|internalId|portfolio/i
+    );
+  });
+
   it('ranks by unrounded score then display handle', async () => {
     const teamsRepo = {
       getTeamViewParts: vi.fn().mockResolvedValue({
@@ -363,7 +444,7 @@ describe('getRecommendationsForOpenSlot', () => {
         members: [],
         vacancies: [openVacancy({ skills: [], role: 'Backend' })],
       }),
-      listConfirmedParticipantIdsForEvent: vi.fn().mockResolvedValue([ownerId]),
+      listConfirmedParticipantIdsForTeam: vi.fn().mockResolvedValue([ownerId]),
     };
 
     const zoe = candidate('dddddddd-dddd-4ddd-8ddd-dddddddddddd', {

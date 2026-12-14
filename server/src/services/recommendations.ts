@@ -2,9 +2,9 @@
  * Owner + open-slot candidate recommendations (US-015).
  *
  * Authorization: only the team owner may request recommendations for an Open vacancy
- * on a recruiting team whose event is still Published and not past end_date.
+ * on a recruiting team.
  * Scoring uses FR-043–045; missing inputs score 0. Ranking ties use handle then id.
- * FR-046 exclusions: inactive, not Looking for Team, confirmed for event (revalidated).
+ * FR-046 exclusions: inactive, not Looking for Team, confirmed on the requesting team.
  * Response contributions never expose internal ranking ids as display fields (FR-047).
  * NR-016: scoring failure falls back to an unranked eligible list with a notice.
  */
@@ -109,13 +109,7 @@ export interface RecommendationsResult {
 }
 
 export interface RecommendationsServiceDeps {
-  teamsRepo: Pick<ITeamsRepository, 'getTeamViewParts'> &
-    Partial<
-      Pick<
-        ITeamsRepository,
-        'listConfirmedParticipantIdsForTeam' | 'listConfirmedParticipantIdsForEvent'
-      >
-    >;
+  teamsRepo: Pick<ITeamsRepository, 'getTeamViewParts' | 'listConfirmedParticipantIdsForTeam'>;
   listCandidates: (deps?: AvailabilityServiceDeps) => Promise<AvailableCandidateCard[]>;
   availabilityDeps?: AvailabilityServiceDeps;
   participantsRepo: Pick<typeof participantsRepository, 'findById'>;
@@ -182,7 +176,8 @@ function toSlotInput(team: Team, vacancy: TeamVacancy): SlotScoringInput {
   };
 }
 
-function toUnrankedCard(c: AvailableCandidateCard): RankedRecommendationCandidate {
+/** Both response modes expose the same allowlisted fields from the projected discovery card. */
+function projectRecommendationCandidate(c: AvailableCandidateCard): RankedRecommendationCandidate {
   return {
     participantId: c.participantId,
     displayName: c.displayName,
@@ -207,7 +202,7 @@ function toRankedCard(
 
   // Never attach ranking-only internalId to the public candidate DTO.
   return omitInternalIdentifierFields({
-    ...toUnrankedCard(c),
+    ...projectRecommendationCandidate(c),
     rank: scored.rank,
     displayScore: scored.displayScore,
     score,
@@ -276,22 +271,13 @@ export async function getRecommendationsForOpenSlot(
     goal: parts.team.goal,
   };
 
-  const memberIdsFromView = (parts.members ?? []).map((m) => m.participant_id);
-  let repoTeamConfirmedIds: string[] = [];
-  if (deps.teamsRepo.listConfirmedParticipantIdsForTeam) {
-    try {
-      repoTeamConfirmedIds = await deps.teamsRepo.listConfirmedParticipantIdsForTeam(teamId);
-    } catch (err) {
-      if (deps.teamsRepo.listConfirmedParticipantIdsForEvent) {
-        repoTeamConfirmedIds = await deps.teamsRepo.listConfirmedParticipantIdsForEvent(parts.team.event_id);
-      } else {
-        throw err;
-      }
-    }
-  } else if (deps.teamsRepo.listConfirmedParticipantIdsForEvent) {
-    repoTeamConfirmedIds = await deps.teamsRepo.listConfirmedParticipantIdsForEvent(parts.team.event_id);
+  const confirmedIds = new Set(parts.members.map((member) => member.participant_id));
+  try {
+    const refreshedIds = await deps.teamsRepo.listConfirmedParticipantIdsForTeam(teamId);
+    for (const participantId of refreshedIds) confirmedIds.add(participantId);
+  } catch {
+    // getTeamViewParts already loaded the requesting team's confirmed roster.
   }
-  const confirmedIds = new Set<string>([...memberIdsFromView, ...repoTeamConfirmedIds]);
 
   const pool = await deps.listCandidates(deps.availabilityDeps);
 
@@ -304,7 +290,6 @@ export async function getRecommendationsForOpenSlot(
     pool,
     {
       teamId,
-      eventId: parts.team.event_id,
       ownerParticipantId: parts.team.owner_participant_id,
       confirmedParticipantIds: confirmedIds,
     },
@@ -376,7 +361,7 @@ export async function getRecommendationsForOpenSlot(
       teamId,
       vacancyId,
       slot: slotView,
-      candidates: eligible.map(toUnrankedCard),
+      candidates: eligible.map(projectRecommendationCandidate),
       empty: false,
       message: null,
       notice: SELF_DECLARED_RECOMMENDATION_NOTICE,

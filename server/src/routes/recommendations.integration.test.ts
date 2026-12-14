@@ -23,7 +23,7 @@ import { participantsRepository } from '../db/participants.repository.js';
 import { teamsRepository } from '../db/teams.repository.js';
 import { availabilityRepository } from '../repositories/availability.repository.js';
 import * as availabilityService from '../services/availability.service.js';
-import * as recommendationsService from '../services/recommendations.js';
+import * as compatibilityScoring from '../services/compatibilityScoring.js';
 import {
   EMPTY_RECOMMENDATIONS_MESSAGE,
   SCORING_DEGRADED_NOTICE,
@@ -319,43 +319,31 @@ describe('US-015 Recommendations Integration Suite (scoring, permissions, exclus
   });
 
   describe('US-015-T5: scoring failure degraded fallback (NR-016)', () => {
-    it('surfaces unranked eligible list through the HTTP pipeline when scoring degrades', async () => {
-      // Service-layer NR-016 (scoring throw → degraded) is covered in recommendations.test.ts.
-      // Here we verify the Express path returns that degraded contract without inventing scores.
-      vi.spyOn(recommendationsService, 'getRecommendationsForOpenSlot').mockResolvedValue({
-        status: 'degraded',
-        teamId: sampleTeamId,
-        vacancyId: sampleVacancyId,
-        slot: {
-          vacancyId: sampleVacancyId,
-          role: 'Frontend',
-          requiredSkills: ['React', 'TypeScript', 'CSS', 'Testing'],
-          requestedHours: 20,
-          goal: 'Project Completion',
-        },
-        candidates: [
+    it('falls back to the requesting team roster and returns eligible unranked candidates', async () => {
+      const teammateId = '33333333-3333-4333-8333-333333333333';
+      vi.spyOn(teamsRepository, 'getTeamViewParts').mockResolvedValue({
+        ...sampleParts,
+        members: [
+          ...sampleParts.members,
           {
-            participantId: otherParticipant.id,
-            displayName: 'Other Participant',
-            handle: 'other_dev',
-            primaryRole: 'Frontend',
-            desiredRole: 'Frontend',
-            skills: ['React', 'TypeScript'],
-            commitmentHours: 10,
-            goal: 'Project Completion',
+            participant_id: teammateId,
+            role: 'Member',
+            joined_at: '2026-10-18T10:00:00.000Z',
+            handle: 'teammate',
+            full_name: 'Confirmed Teammate',
           },
         ],
-        empty: false,
-        message: null,
-        notice: 'Scores use self-declared skills, role, goal, and hours as a recommendation aid.',
-        exclusions: {
-          inactive: 0,
-          unavailable: 0,
-          confirmed: 0,
-          owner: 0,
-          totalExcluded: 0,
-        },
-        degradedNotice: SCORING_DEGRADED_NOTICE,
+      });
+      vi.spyOn(teamsRepository, 'listConfirmedParticipantIdsForTeam')
+        .mockRejectedValue(new Error('Team membership refresh unavailable'));
+      const eventLookup = vi.spyOn(teamsRepository, 'listConfirmedParticipantIdsForEvent')
+        .mockResolvedValue([ownerParticipant.id, teammateId, otherParticipant.id]);
+      mockEligiblePool([
+        { ...eligibleCandidate, participantId: teammateId, handle: 'teammate' },
+        eligibleCandidate,
+      ]);
+      const scoring = vi.spyOn(compatibilityScoring, 'computeCompatibilityScore').mockImplementation(() => {
+        throw new Error('Scoring unavailable');
       });
 
       const res = await request(app).get(recPath).set('Authorization', validTokenHeader);
@@ -367,6 +355,9 @@ describe('US-015 Recommendations Integration Suite (scoring, permissions, exclus
       expect(res.body.candidates[0].participantId).toBe(otherParticipant.id);
       expect(res.body.candidates[0].displayScore).toBeUndefined();
       expect(res.body.candidates[0].rank).toBeUndefined();
+      expect(res.body.exclusions.confirmed).toBe(1);
+      expect(scoring).toHaveBeenCalledTimes(1);
+      expect(eventLookup).not.toHaveBeenCalled();
       expect(JSON.stringify(res.body)).not.toMatch(/"internalId"/i);
     });
   });
