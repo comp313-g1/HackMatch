@@ -15,6 +15,7 @@ export interface EmailVerificationViewProps {
   actionCode?: string | null;
   mode?: string | null;
   initialEmail?: string;
+  onBackToSignIn?: () => void;
   onNavigateToSignIn?: () => void;
   onNavigateToRegister?: () => void;
 }
@@ -28,6 +29,7 @@ export function EmailVerificationView({
   actionCode: propActionCode,
   mode: propMode,
   initialEmail,
+  onBackToSignIn,
   onNavigateToSignIn,
   onNavigateToRegister,
 }: EmailVerificationViewProps): React.JSX.Element {
@@ -320,6 +322,18 @@ export function EmailVerificationView({
           </div>
 
           <ReplacementLinkForm initialEmail={initialEmail || userEmail || ''} />
+
+          {onBackToSignIn && (
+            <div className="mt-4 text-center">
+              <button
+                type="button"
+                onClick={onBackToSignIn}
+                className="text-sm font-medium text-forest-700 hover:text-forest-900 underline focus:outline-none"
+              >
+                Back to Sign In
+              </button>
+            </div>
+          )}
 
           {onNavigateToRegister && (
             <div className="mt-4 text-center">

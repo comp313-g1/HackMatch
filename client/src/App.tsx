@@ -225,6 +225,7 @@ export function App(): React.JSX.Element {
   const [signingOut, setSigningOut] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [otpChallenge, setOtpChallenge] = useState<OtpChallenge | null>(null);
+  const [passwordSignInPending, setPasswordSignInPending] = useState(false);
   const [requestsTab, setRequestsTab] = useState<RequestsTab>(getInitialRequestsTab);
   const [directMessageRequest, setDirectMessageRequest] = useState<DirectMessageOpenRequest | null>(null);
   const directMessageRequestCounter = useRef(0);
@@ -233,26 +234,29 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
+    let tokenCheck = 0;
     // onIdTokenChanged covers sign-in/out AND post-MFA token refresh (claim updates).
     // onAuthStateChanged alone left the header stuck on "Verification pending" after OTP (#355).
     const unsubscribe = onIdTokenChanged(auth, (user) => {
+      const check = ++tokenCheck;
       setCurrentUser(user);
       if (!user) {
         setMfaComplete(false);
         setAuthRole(null);
+        setOtpChallenge(null);
         return;
       }
       setMfaComplete(null);
       setAuthRole(null);
       void getIdTokenResult(user)
         .then((result) => {
-          if (cancelled) return;
+          if (cancelled || check !== tokenCheck) return;
           const claims = result.claims as Record<string, unknown>;
           setMfaComplete(hasCompletedMfa(claims));
           setAuthRole(readAppRole(claims));
         })
         .catch(() => {
-          if (cancelled) return;
+          if (cancelled || check !== tokenCheck) return;
           // Fail closed: treat as verification still required (do not show full session nav).
           setMfaComplete(false);
           setAuthRole(null);
@@ -483,16 +487,16 @@ export function App(): React.JSX.Element {
   }, []);
 
   // #355 — full app chrome only after Firebase user + MFA claim; primary auth alone is not a session.
-  const sessionReady = Boolean(currentUser) && mfaComplete === true;
-  const verificationPending = Boolean(currentUser) && mfaComplete === false;
+  const sessionReady = !passwordSignInPending && Boolean(currentUser) && mfaComplete === true;
+  const verificationPending = !passwordSignInPending && Boolean(currentUser) && mfaComplete === false;
   // #359 — ADMIN-only nav links; missing/invalid claim never unlocks admin chrome.
   const showAdminNav = sessionReady && authRole === 'ADMIN';
   const participantIdentifier =
     currentUser?.displayName ||
     (currentUser?.email ? currentUser.email.split('@')[0] : 'participant');
 
-  // Password auth can succeed while OTP is rate-limited; do not leave Sign In open
-  // under a "Verification pending" / Sign out (Name) header.
+  // Resume an existing primary sign-in. A password attempt in progress owns its navigation
+  // until the backend accepts the email for OTP or returns an error.
   useEffect(() => {
     if (!verificationPending) return;
     if (currentView === 'login' || currentView === 'register') {
@@ -1199,6 +1203,7 @@ export function App(): React.JSX.Element {
             </h1>
             <EmailVerificationView
               initialEmail={verificationEmail}
+              onBackToSignIn={goToLogin}
               onNavigateToSignIn={() => {
                 setStatusNotice('Participant account verified! You can now sign in.');
                 setCurrentView('login');
@@ -1215,6 +1220,14 @@ export function App(): React.JSX.Element {
               Sign In
             </h1>
             <LoginForm
+              onPrimaryAuthPendingChange={setPasswordSignInPending}
+              onEmailVerificationRequired={({ email, message }) => {
+                setOtpChallenge(null);
+                setVerificationEmail(email);
+                setStatusNotice(message);
+                closeMenus();
+                setCurrentView('verify');
+              }}
               onNavigateToRegister={() => setCurrentView('register')}
               onNavigateToPasswordRecovery={(email) => {
                 setRecoveryEmail(email ?? '');

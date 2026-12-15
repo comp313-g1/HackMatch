@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { signInWithEmailAndPassword, type User } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { auth } from '../../config/firebase';
 import {
   validateLoginInput,
@@ -27,6 +27,8 @@ export interface LoginFormProps {
    * leave the user on Sign In while the header already shows their name.
    */
   onPrimaryAuthNeedsMfa?: (payload: { user: User; message: string }) => void;
+  onPrimaryAuthPendingChange?: (pending: boolean) => void;
+  onEmailVerificationRequired?: (payload: { email: string; message: string }) => void;
   onNavigateToRegister?: () => void;
   /** Opens the password-recovery request page (US-005). */
   onNavigateToPasswordRecovery?: (email?: string) => void;
@@ -42,6 +44,8 @@ const secondaryBtnClass =
 export function LoginForm({
   onPrimaryAuthSuccess,
   onPrimaryAuthNeedsMfa,
+  onPrimaryAuthPendingChange,
+  onEmailVerificationRequired,
   onNavigateToRegister,
   onNavigateToPasswordRecovery,
 }: LoginFormProps): React.JSX.Element {
@@ -65,6 +69,7 @@ export function LoginForm({
 
     setFieldErrors({});
     setLoading(true);
+    onPrimaryAuthPendingChange?.(true);
     const normalizedEmail = email.trim().toLowerCase();
     let firebaseUser: User | null = null;
 
@@ -101,16 +106,31 @@ export function LoginForm({
         onPrimaryAuthNeedsMfa({ user: firebaseUser, message: loginError.message });
         return;
       }
+      // A Firebase identity from a failed login is only pre-authenticated.
+      if (firebaseUser && auth.currentUser?.uid === firebaseUser.uid) {
+        try {
+          await signOut(auth);
+        } catch {
+          // Keep the original sign-in outcome visible if the SDK cannot clear local auth.
+        }
+      }
+      if (loginError.kind === 'unverified' && firebaseUser && onEmailVerificationRequired) {
+        setPassword('');
+        onEmailVerificationRequired({ email: normalizedEmail, message: loginError.message });
+        return;
+      }
       setFormError(loginError);
       if (
         loginError.kind === 'credentials' ||
         loginError.kind === 'suspended' ||
-        loginError.kind === 'disabled'
+        loginError.kind === 'disabled' ||
+        loginError.kind === 'unverified'
       ) {
         setPassword('');
       }
     } finally {
       setLoading(false);
+      onPrimaryAuthPendingChange?.(false);
     }
   };
 
