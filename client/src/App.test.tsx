@@ -587,6 +587,33 @@ describe('App Component (View Routing and Integration)', () => {
     expect(await screen.findByTestId('recommended-teams-empty')).toBeInTheDocument();
   });
 
+  it('keeps keyboard focus in the application dialog and restores the Apply trigger', async () => {
+    window.history.pushState({}, '', '/?view=recommended-teams');
+    mockSignedInUser({ mfaComplete: true, role: 'PART' });
+    vi.mocked(fetchRecommendedTeams).mockResolvedValue(recommendationList());
+
+    render(<App />);
+    const trigger = await screen.findByRole('button', { name: /apply to civic signal/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole('dialog', { name: /apply to join civic signal/i });
+    const close = within(dialog).getByRole('button', { name: /^close$/i });
+    const cancel = within(dialog).getByRole('button', { name: /^cancel$/i });
+    await waitFor(() => expect(dialog).toHaveFocus());
+
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(cancel).toHaveFocus();
+    fireEvent.keyDown(cancel, { key: 'Tab' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(cancel).toHaveFocus();
+
+    fireEvent.keyDown(cancel, { key: 'Escape' });
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('keeps the recommended team and draft when existing US-018 validation fails (#157)', async () => {
     window.history.pushState({}, '', '/?view=recommended-teams');
     mockSignedInUser({ mfaComplete: true, role: 'PART' });

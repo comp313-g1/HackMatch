@@ -144,7 +144,7 @@ export function ChatNavigationButton({
       aria-label={accessibleName}
       aria-describedby={activityDescriptionId}
       aria-current={active ? 'page' : undefined}
-      className={`fixed bottom-5 left-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-forest focus:ring-offset-2 ${
+      className={`fixed bottom-5 left-5 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-forest focus:ring-offset-2 ${
         active
           ? 'bg-forest-800 text-white'
           : 'bg-forest text-white hover:bg-forest-800'

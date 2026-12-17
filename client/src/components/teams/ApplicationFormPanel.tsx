@@ -62,6 +62,19 @@ export function ApplicationFormPanel({
       if (event.key === 'Escape' && !submittingRef.current) {
         event.preventDefault();
         onClose();
+        return;
+      }
+
+      const dialog = dialogRef.current;
+      if (event.key !== 'Tab' || !dialog) return;
+
+      const controls = dialog.querySelectorAll<HTMLElement>('button:enabled, textarea:enabled');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const active = document.activeElement;
+      if (!first || !dialog.contains(active) || active === dialog || active === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last ?? dialog : first ?? dialog).focus();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -152,6 +165,7 @@ export function ApplicationFormPanel({
       <button
         type="button"
         aria-label="Dismiss apply form"
+        tabIndex={-1}
         className="absolute inset-0 bg-ink/40 border-0 cursor-pointer"
         onClick={() => {
           if (!submitting) onClose();
