@@ -1,0 +1,24 @@
+sequenceDiagram
+    title HackMatch Release 2.1 - US-018 Atomic Application Quota
+    actor Applicant
+    participant API as Express API
+    participant DB as PostgreSQL RPC
+
+    Applicant->>API: Apply for an open vacancy
+    API->>API: Verify authentication, eligibility and request
+    API->>API: Check duplicates and platform-wide quota in preflight
+    API->>DB: submit_team_application after preflight passes
+    activate DB
+    DB->>DB: Lock applicant row, then team and vacancy rows during validation
+    Note over DB: Submissions by the same applicant wait for this lock even across teams.
+    DB->>DB: Recheck eligibility and same-team duplicate
+    DB->>DB: Count this applicant's pending applications across all teams
+    alt Already three pending applications
+        DB-->>API: APPLICATION_PENDING_LIMIT, no writes
+        API-->>Applicant: HTTP 409 with quota guidance
+    else Capacity remains
+        DB->>DB: Insert pending application and owner notification in one transaction
+        DB-->>API: Application and platform-wide pendingCount
+        API-->>Applicant: HTTP 201 Created
+    end
+    deactivate DB

@@ -19,7 +19,7 @@ Every story below follows the standardized format:
 - **Priority:** High, Medium, or Low.
 - **Complexity/Effort Estimate:** Small, Medium, or Large.
 - **Related Stories:** References to current canonical IDs; related stories are not automatically blockers.
-- **Task disaggregation:** Numbered list mirrored from [task disaggregation](../05_sprint_1/task_disaggregation.md) when a story has planned or completed implementation work. Eliminated stories (~~US-008–US-010~~) remain listed with strikethrough.
+- **Task disaggregation:** Numbered list mirrored from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md) when a story has planned or completed implementation work. Eliminated stories (~~US-008–US-010~~) remain listed with strikethrough.
 
 ---
 
@@ -35,9 +35,11 @@ Every story below follows the standardized format:
 | Invitations, Applications, and Rosters | US-017, US-018, US-019, US-020, US-022 | US-021, US-023, US-024 | — |
 | Platform Administration and Trust | US-026, US-027 | US-025, US-028 | — |
 
-### Iteration 2 Planning Status
+[US-036](#us-036) tracks Release 2.1 reliability work across feature areas. It is outside the historical Sprint 2 story count.
 
-Iteration 2 completes the remaining Should-Have work before beginning May-Have stories. This table records delivery planning status only; it does not replace or rewrite the accepted story statements and acceptance criteria below.
+### Historical Iteration 2 planning snapshot
+
+This table preserves the planning status recorded at the time. See the [release history](../releases/iteration-history.md) for the subsequent submission and work verified under [US-036](#us-036).
 
 | Planning Order | User Story | Delivery Category | Current Status |
 |---:|---|---|---|
@@ -88,7 +90,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-002, US-003, US-004, US-005
 
-**Sprint 1 tasks:** (9 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (9 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create Firebase Auth registration form for full name, email, and password
 2. Connect Firebase Auth email/password registration and password-policy validation
@@ -128,7 +130,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-001, US-003, US-004, US-006
 
-**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Configure Firebase Google and GitHub OAuth providers
 2. Create provider identity link records for PART accounts
@@ -162,13 +164,15 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 4. After MFA, the backend verifies the Firebase ID token on every protected request. ID tokens expire after 1 hour and refresh automatically; if a shorter access lifetime or a fixed 7-day renewal limit is required, the backend issues session cookies through the Firebase Admin SDK. Tokens are sent over HTTPS only. Because the Firebase web SDK keeps tokens where scripts can read them, XSS protection is mandatory; any cookie-based session is HttpOnly, Secure, and protected against request forgery.
 5. Logout signs the user out and revokes their Firebase refresh tokens; replaying the old credentials fails on protected endpoints, where the backend checks token revocation. Expired or revoked sessions cannot invoke protected endpoints.
 
+**Release 2.1 verification ([#462](https://github.com/comp313-g1/HackMatch/issues/462)):** When the backend returns `EMAIL_NOT_VERIFIED` on password sign-in, the UI clears temporary sign-in state and opens email verification with the registered address prefilled. Resending a verification link creates no application session. Once verified, sign in again and complete mandatory email OTP. [Verification record](https://github.com/comp313-g1/HackMatch/issues/462#issuecomment-7718239153)
+
 **Priority:** High
 
 **Complexity/Effort Estimate:** Medium
 
 **Related Stories:** US-001, US-002, US-004, US-005
 
-**Sprint 1 tasks:** (10 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (10 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Build Firebase email/password login form
 2. Add Firebase ID-token verification middleware in Express
@@ -210,7 +214,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-001, US-002, US-003, US-005, US-029
 
-**Sprint 1 tasks:** (10 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (10 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL MFA challenge and attempt records
 2. Generate and email cryptographically random six-digit OTPs
@@ -250,7 +254,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-001, US-003, US-004
 
-**Sprint 1 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Add password-recovery request page with generic confirmation
 2. Connect Firebase password-reset email service
@@ -288,7 +292,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-001, US-002, US-007, US-011, US-015
 
-**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create Supabase PostgreSQL participant profile, skill, and portfolio tables
 2. Create Express profile read and update endpoints
@@ -326,7 +330,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-006, US-014, US-015
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL hackathon-history records for participant profiles
 2. Add Express history create, edit, list, and delete endpoints
@@ -364,7 +368,7 @@ These stories govern account creation, federated single sign-on, multi-factor cr
 
 **Related Stories:** US-003, US-004
 
-**Iteration 2 tasks:** (9 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (9 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Define the approved future authenticator enrollment and fallback design
 2. Add protected TOTP secret enrollment storage
@@ -407,7 +411,7 @@ These stories defined crowdsourced event discovery, unlisted event submissions, 
 
 **Related Stories:** US-009, US-010, US-011, US-013
 
-**Sprint 1 tasks:** (1 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (1 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. ~~Create PostgreSQL verified hackathon event model and indexes~~
 
@@ -439,7 +443,7 @@ These stories defined crowdsourced event discovery, unlisted event submissions, 
 
 **Related Stories:** US-008, US-010, US-012
 
-**Sprint 1 tasks:** (1 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (1 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. ~~Create PostgreSQL pending event-submission model and status fields~~
 
@@ -473,7 +477,7 @@ These stories defined crowdsourced event discovery, unlisted event submissions, 
 
 **Related Stories:** US-008, US-009, US-012, US-026, US-028
 
-**Sprint 1 tasks:** (1 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (1 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. ~~Create append-only event action records with actor, reason, outcome, and time~~
 
@@ -508,7 +512,7 @@ These stories govern event-specific participant availability declarations, struc
 
 **Related Stories:** US-006, US-012, US-014, US-015, US-019, US-020, US-022
 
-**Sprint 1 tasks:** (4 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (4 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create Express platform-wide availability read and update endpoints
 2. Automatically clear Looking-for-Team status upon team creation or confirmed join
@@ -545,7 +549,7 @@ These stories govern event-specific participant availability declarations, struc
 
 **Related Stories:** US-009, US-010, US-011, US-013, US-015, US-017, US-019, US-020, US-022
 
-**Sprint 1 tasks:** (9 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (9 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL team, membership, vacancy, and recruitment-status models
 2. Build atomic team-creation service that confirms the owner
@@ -584,7 +588,7 @@ These stories govern event-specific participant availability declarations, struc
 
 **Related Stories:** US-008, US-012, US-016, US-018
 
-**Sprint 1 tasks:** (4 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (4 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create Express open team vacancies browse and multi-filter endpoint
 2. Enforce visitor anonymization and authenticated PART field projection on team listings
@@ -618,7 +622,7 @@ These stories govern event-specific participant availability declarations, struc
 
 **Related Stories:** US-006, US-007, US-011, US-012, US-015, US-017
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create candidate-directory query service for active team owners
 2. Add AND/OR skills, role, hours, badge, and availability filters
@@ -645,14 +649,16 @@ These stories compute deterministic compatibility scores between solo participan
 
 **Story Statement:** As a Team Lead, I want to view a ranked list of compatible candidates for my team's open vacancy slots, so that I can invite teammates with complementary skills and matching commitments.
 
-**Description:** Explainable rule-based scores compare an open slot with available event candidates. Exclude all confirmed participants regardless of full/locked state. Proposed scoring policy FR-043–045 is a recommendation aid, not a probability of team success.
+**Description:** Explainable rule-based scores compare an open slot with available platform-wide candidates. Exclude the owner and confirmed members of the requesting team. Scores describe fit using self-declared data.
 
 **Acceptance Criteria:**
-1. Only the owner can request recommendations for an open slot on their Verified recruiting team.
+1. Only the owner of an open recruiting team can request recommendations for its open vacancy.
 2. Use declared skills, primary role, goal, and numeric commitment hours with FR-043–045 handling of missing inputs. History badges/advanced search are not prerequisites.
-3. Scores are deterministic and bounded 0–100; ties use display handle then internal identifier. Explain component contributions without exposing internal identifiers.
-4. Exclude inactive accounts, participants not Looking for Team, and anyone already confirmed for the event.
-5. Eligible candidates can be invited through US-017. Empty pools give a no-results message; scoring failure falls back to an unranked eligible list.
+3. Scores are deterministic and bounded 0–100. Use display handle and an internal tie key for ties. Display component explanations and permitted profile fields. The response also carries the candidate reference needed for invitations.
+4. Exclude unverified, suspended or otherwise inactive accounts, participants who are not Looking for Team, the team owner and anyone already confirmed on the requesting team. If the roster refresh fails, use the loaded roster for that team.
+5. Eligible candidates can be invited through US-017. Empty pools give a no-results message. A scoring failure falls back to an unranked eligible list with the same field allowlist as the ranked results.
+
+**Release 2.1 verification:** [#461](https://github.com/comp313-g1/HackMatch/issues/461) corrected the team-scoped roster fallback. Mocked service and HTTP regressions verify the fallback and projection. See [current recommendation sequence](../diagrams/README.md#release-21-updated-workflows).
 
 **Priority:** High
 
@@ -660,7 +666,7 @@ These stories compute deterministic compatibility scores between solo participan
 
 **Related Stories:** US-006, US-011, US-012, US-014, US-016, US-017, US-022
 
-**Sprint 1 tasks:** (11 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (11 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Define deterministic FR-043–045 scoring rules and missing-input handling
 2. Create recommendation service for an owner and open slot
@@ -700,7 +706,7 @@ These stories compute deterministic compatibility scores between solo participan
 
 **Related Stories:** US-006, US-011, US-013, US-018
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Define reverse matching inputs and team eligibility rules
 2. Create recommendation query for a selected event and PART profile
@@ -741,7 +747,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-012, US-015, US-019, US-020, US-021, US-022
 
-**Sprint 1 tasks:** (11 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (11 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL invitation model with pending, expiry, and status fields
 2. Build owner-only Express invitation endpoint
@@ -771,10 +777,12 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 **Description:** Allows solo participants to express interest in specific vacancy slots. Rate-limited to prevent platform-wide spam applications.
 
 **Acceptance Criteria:**
-1. A verified PART may apply to an open slot on an active unlocked team only without confirmed membership in that event.
+1. A verified active PART may apply to an open vacancy on an eligible unlocked team. The requester must be outside the target team and satisfy the existing recruitment checks.
 2. Attach permitted self-declared profile data and an optional message of at most 250 characters. Reject duplicate pending applications to the same team.
-3. At most 3 Pending Review applications per PART per event are allowed; count validation/update is atomic. Other events have separate limits.
+3. At most three Pending Review applications per PART are allowed across all teams. The database locks the applicant, counts pending applications and inserts within the same transaction. A fourth returns HTTP 409 `APPLICATION_PENDING_LIMIT` and leaves no application or owner notification.
 4. Applicants inspect status and may withdraw until a decision commits. Owners receive basic alerts; US-021 is not required.
+
+**Release 2.1 verification:** AC3 is implemented by [#459](https://github.com/comp313-g1/HackMatch/issues/459) and exercised in independent PostgreSQL sessions by [#460](https://github.com/comp313-g1/HackMatch/issues/460). [#463](https://github.com/comp313-g1/HackMatch/issues/463) records related recruitment and roster smoke checks.
 
 **Priority:** High
 
@@ -782,7 +790,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-012, US-013, US-020, US-021
 
-**Sprint 1 tasks:** (13 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (13 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL application model with status and slot relation
 2. Build React application form with optional 250-character message
@@ -827,7 +835,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-011, US-017, US-020, US-021, US-022
 
-**Sprint 1 tasks:** (11 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (11 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Build invitation detail and response endpoints for the addressed PART
 2. Implement atomic acceptance revalidation and membership creation
@@ -869,7 +877,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-012, US-018, US-019, US-021, US-022
 
-**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Build owner-only application review endpoint
 2. Display permitted profile fields and application notes
@@ -907,7 +915,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-009, US-010, US-017, US-018, US-019, US-020
 
-**Iteration 2 tasks:** (8 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (8 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL notification model and unread indexes
 2. Create notification service for recruitment and event events
@@ -945,7 +953,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-011, US-012, US-015, US-017, US-019, US-020, US-023, US-024
 
-**Sprint 1 tasks:** (9 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (9 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Add team roster lock fields and server lock timestamp
 2. Build owner-only roster validation endpoint
@@ -984,7 +992,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-012, US-019, US-022, US-024
 
-**Iteration 2 tasks:** (8 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (8 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL locked-team workspace, link, note, and revision models
 2. Add member-only workspace authorization for active locked teams
@@ -1022,7 +1030,7 @@ These stories manage formal team recruitment state transitions, in-app alerts, c
 
 **Related Stories:** US-010, US-022, US-023
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Define canonical roster snapshot serialization
 2. Create export service for HTML, PDF, and JSON formats
@@ -1063,7 +1071,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-006, US-012, US-026
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create PostgreSQL moderation-report model and target references
 2. Build report modal for profiles, teams, and event listings
@@ -1101,7 +1109,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-010, US-012, US-025, US-027, US-028
 
-**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (8 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create moderation-case queue and target-detail Express endpoints
 2. Protect moderation routes with ADMIN RBAC middleware
@@ -1140,7 +1148,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-003, US-004, US-010, US-026, US-028
 
-**Sprint 1 tasks:** (10 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (10 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create ADMIN account-management list and detail endpoints
 2. Add suspension, deactivation, and deletion-request data models
@@ -1180,7 +1188,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-010, US-026, US-027
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create append-only audit-record query endpoint
 2. Build React audit table with record ID, actor, action, target, reason, outcome, and UTC time
@@ -1219,7 +1227,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-006, US-031, US-032, US-033, US-034, US-035
 
-**Sprint 1 tasks:** (23 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Sprint 1 tasks:** (23 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create chat channel and message PostgreSQL models
 2. Add participant presence-status field and update API
@@ -1273,7 +1281,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-012, US-022, US-030
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Add team-channel linkage and lookup indexes to the chat model
 2. Provision or link each team channel idempotently
@@ -1312,7 +1320,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-006, US-030, US-027
 
-**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (7 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create direct-message thread and participant data models
 2. Build idempotent open-or-continue DM thread endpoint
@@ -1350,7 +1358,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-025, US-026, US-030
 
-**Iteration 2 tasks:** (6 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (6 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Extend moderation case targets for chat channels and messages
 2. Build ADMIN chat-case creation with mandatory reason
@@ -1387,7 +1395,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-021, US-030, US-032
 
-**Iteration 2 tasks:** (6 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (6 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Create per-participant chat read cursors and unread indexes
 2. Build unread-count services for channels and direct messages
@@ -1417,7 +1425,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 3. Attachments, if ever allowed, must enforce HTTPS/safe MIME limits and virus/size policy TBD.
 4. No May-Have item is required for MVP acceptance of US-030.
 
-**Design approval (#404):** The [US-035 rich-chat policy contract](../04_requirements/us035_rich_chat_policy.md) approves reactions, typing indicators, and restricted attachments for Iteration 2, defers voice/video, and replaces the "virus/size policy TBD" in criterion 3 with concrete limits and an explicit malware-scanning rule.
+**Design approval (#404):** The [US-035 rich-chat policy contract](https://github.com/comp313-g1/HackMatch/blob/e09280a75cc8ab77eddf7a71d960f623c33efb09/docs/04_requirements/us035_rich_chat_policy.md) approves reactions, typing indicators, and restricted attachments for Iteration 2, defers voice/video, and replaces the "virus/size policy TBD" in criterion 3 with concrete limits and an explicit malware-scanning rule.
 
 **Priority:** Low
 
@@ -1425,7 +1433,7 @@ These stories govern user abuse reporting, administrative moderation, account en
 
 **Related Stories:** US-030, US-031, US-032
 
-**Iteration 2 tasks:** (18 — from [task disaggregation](../05_sprint_1/task_disaggregation.md))
+**Iteration 2 tasks:** (18 — from [task disaggregation](../05_sprint_1_%262/task_disaggregation.md))
 
 1. Approve rich-chat scope, security policy, capacity limits, and feature flags
 2. Add message-reaction models and API operations
@@ -1445,3 +1453,25 @@ These stories govern user abuse reporting, administrative moderation, account en
 16. Fix accessibility gaps across navigation, menus, headings and markup
 17. Fix the .md doc to reflect correct numbers
 18. Sync users story.md with task disaggregation
+
+
+<a id="us-036"></a>
+
+## US-036: Platform Reliability and Release Improvements
+
+- **Priority:** High
+- **Release:** 2.1
+- **Tracking:** [GitHub #470](https://github.com/comp313-g1/HackMatch/issues/470)
+
+As a Participant or Platform Administrator, I want reliable authentication, accurate recruitment workflows, consistent recommendations and an accessible interface so I can use HackMatch without avoidable errors.
+
+| Acceptance criterion | Verified status |
+| --- | --- |
+| AC1. Enforce three pending applications atomically across all teams. | Verified by [#459](https://github.com/comp313-g1/HackMatch/issues/459) and independent PostgreSQL sessions in [#460](https://github.com/comp313-g1/HackMatch/issues/460). |
+| AC2. Direct unverified password users to email verification. | Implemented and tested under [#462](https://github.com/comp313-g1/HackMatch/issues/462). |
+| AC3. Preserve mandatory email OTP for verified accounts. | Automated and manual email-flow verification in [#462](https://github.com/comp313-g1/HackMatch/issues/462). |
+| AC4. Preserve recruitment, placement and roster-lock workflows. | Dated manual evidence in [#463](https://github.com/comp313-g1/HackMatch/issues/463). |
+| AC5. Preserve accessibility and mobile web behavior. | Focus, tablet navigation and chat shortcut corrections verified in the [#464 scope](../releases/release-2.1.md#accessibility-evidence). |
+| AC6. Validate the candidate with regressions and deployment verification. | Focused regressions and the baseline comparison are recorded in [#466](https://github.com/comp313-g1/HackMatch/issues/466). Deployment verification remains pending final integration. |
+
+The conditional US-015 recommendation fallback enhancement was completed in [#461](https://github.com/comp313-g1/HackMatch/issues/461). See the [release notes](../releases/release-2.1.md) for the pinned evidence, task status, and remaining limits.

@@ -2,9 +2,9 @@
 
 **Audience:** project administrators, maintainers, developers, and technical reviewers
 
-**Repository baseline:** `US-035/rich-chat-interactions` branch (migrations through `0068`, Issue #451 update for completed US-035 rich chat interactions)
+**Repository baseline:** [Release 2.1 comparison candidate](../releases/release-2.1.md#verified-snapshots), migrations through `0069`
 
-**Last reviewed:** November 12, 2026
+**Earlier test records:** The November and October results below retain their original scope and dates.
 
 This manual describes how the current HackMatch implementation is configured, operated, secured, tested, and maintained. It complements the end-user [User Manual](./user_manual.md), the [engineering diagram index](../diagrams/README.md), and the detailed [demo seed guide](../../db-seed/README.md).
 
@@ -109,7 +109,7 @@ Start from `client/.env.example` and `server/.env.example`. Keep real environmen
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_URL` | Express API base URL, normally `http://localhost:3001/api` |
+| `VITE_API_URL` | Template variable. Current requests use relative `/api` routes through the Vite proxy or hosted rewrite. |
 | `VITE_FIREBASE_API_KEY` | Firebase Web API key used by the browser SDK |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Firebase browser authentication domain |
 | `VITE_FIREBASE_PROJECT_ID` | Firebase project selected by the client |
@@ -158,9 +158,9 @@ Do not put resolved demo emails or the shared password in committed manifests or
 
 - Node.js 22 or later and npm;
 - a Firebase project with Email/Password and any intended OAuth providers configured;
-- a Supabase project, or Docker for the local Supabase stack;
+- a dedicated development Supabase project, or Supabase CLI and Docker for the local stack;
 - valid server-side Firebase Admin and Supabase credentials; and
-- SMTP credentials for realistic mail delivery, or the development-only Ethereal fallback.
+- a configured Brevo or SMTP transport for mail delivery, or the development-only Ethereal fallback.
 
 ### Install and configure
 
@@ -181,7 +181,7 @@ Do not put resolved demo emails or the shared password in committed manifests or
 
 3. Fill the local files with values for the same Firebase/Supabase targets. Keep privileged values in `server/.env` only.
 
-4. If using local Supabase, start it and apply migrations:
+4. For local Supabase, run `supabase init` once from the repository root if no local Supabase project config exists. The repository provides migrations. Start the local stack and apply migrations. [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started)
 
    ```bash
    npm run db:start
@@ -217,7 +217,7 @@ Firebase is the identity authority. PostgreSQL is the application-data authority
 
 Registration creates a Firebase Email/Password identity and a PostgreSQL `participants` row. If PostgreSQL persistence fails after a new Firebase identity is created, the registration path attempts compensating deletion of only that new identity.
 
-Public registration is restricted to `PART`. Client-supplied role, custom-claim, or administrator fields are rejected. Public sign-in supports:
+Public registration is restricted to `PART`. Client-supplied role, custom-claim, or administrator fields are rejected. The identity integration supports the following primary methods. The provider entry points appear on **Create account**. [Release 2.1 OAuth observations](../releases/release-2.1.md#release-boundaries-and-integration)
 
 - Firebase email/password;
 - Google OAuth; and
@@ -227,7 +227,8 @@ OAuth provider identities are tracked in `provider_identities`. Automatic accoun
 
 ### Email verification, password recovery, and sign-out
 
-- Verification uses Firebase action codes and synchronizes verified state into PostgreSQL.
+- Verification uses Firebase action codes and synchronizes application verification state into PostgreSQL.
+- Password sign-in that receives HTTP 403 `EMAIL_NOT_VERIFIED` goes to the verification view with the email prefilled. Release 2.1 clears the pending Firebase sign-in state and does not issue a login OTP for that attempt. Verification or resend grants no application session. A fresh verified login still requires email OTP. [#462 evidence](https://github.com/comp313-g1/HackMatch/issues/462#issuecomment-7718239153)
 - Password-reset requests use an anti-enumeration response so callers cannot determine whether an email is registered.
 - Password confirmation uses Firebase password-policy enforcement, invalidates pending MFA challenges, clears the current MFA claim, and revokes refresh tokens.
 - Sign-out revokes refresh tokens server-side and clears HackMatch session/CSRF cookies.
@@ -376,7 +377,11 @@ Review migration diffs and the selected Supabase target before applying any chan
 
 ### Transactional operations
 
-Recruitment operations use PostgreSQL functions/RPCs and advisory locking where necessary to protect membership, vacancy, capacity, and request-state invariants. Application code maps expected database outcomes to explicit conflict/authorization responses. Refer to the focused [engineering diagrams](../diagrams/README.md) and migration SQL for the exact current transaction contract.
+Recruitment operations use PostgreSQL functions and the locking appropriate to each flow. Application code maps expected database errors to explicit HTTP responses.
+
+#### Atomic application quota (US-018)
+
+The Express service performs an early quota preflight. [Migration 0069](../../supabase/migrations/0069_enforce_platform_application_quota.sql) makes PostgreSQL authoritative. The RPC `submit_team_application` locks the applicant row first, then locks the target team and vacancy during validation. The applicant lock serializes submissions by that participant even when requests target different teams. The RPC counts all `Application` requests with status `Pending` for the applicant, then writes the application and owner notification in the same transaction. `pendingCount` is platform-wide. The RPC also retains `pendingCountForEvent` for compatibility. Quota rejection creates neither record and maps to HTTP 409 `APPLICATION_PENDING_LIMIT`. The RPC retains its existing shadow-event lifecycle and membership safeguards and checks duplicates before the quota count. [Updated application sequence](../diagrams/README.md#release-21-updated-workflows)
 
 ## 11. Team formation and recruitment
 
@@ -386,7 +391,7 @@ The React workflow is platform-wide and does not ask the user to select an event
 - **Team creation:** the creator becomes owner/Team Lead and the first confirmed member. The service creates an internal shadow event when needed, then creates the team and owner membership.
 - **Recruitment board:** visitors receive an anonymized projection; authenticated participants receive only fields allowed by profile privacy rules.
 - **Vacancies:** the owner defines role/skill requirements and may edit or remove vacancies while the roster is unlocked.
-- **Candidate recommendations (US-015):** owner-only scoring considers skills, primary role, goal, and commitment for an open vacancy. The intended pool is platform-wide.
+- **Candidate recommendations (US-015):** owner-only scoring considers skills, primary role, goal and commitment for an open vacancy. The candidate pool is platform-wide. The service loads confirmed members of the requesting team and supplements them with a fresh team-scoped query. If that query fails, the service retains the loaded requesting-team roster. Ranked and unranked results use the same permitted profile fields, including the candidate reference needed to invite. [Updated recommendation sequence](../diagrams/README.md#release-21-updated-workflows)
 - **Recommended teams (US-016):** the authenticated Participant receives scored eligible open vacancies derived from that Participant's own profile and Looking-for-Team inputs.
 - **Invitations:** owner-issued invitations target a specific open vacancy, start pending, and use a 48-hour expiry.
 - **Applications:** a participant applies to a specific open vacancy with an optional message limited to 250 characters and may withdraw a pending application.
@@ -708,7 +713,7 @@ See the [core chat sequence](../diagrams/US-030/US-030-core-chat-sequence.png) a
 
 ### Rich chat interactions (US-035)
 
-US-035 adds three optional features to public forums (US-030), private team channels (US-031), and direct messages (US-032). Voice/video is deferred. The approved scope, limits, and flag rules are in the [US-035 rich-chat policy contract](../04_requirements/us035_rich_chat_policy.md). Where this manual and the code differ, the code and its tests govern.
+US-035 adds three optional features to public forums (US-030), private team channels (US-031), and direct messages (US-032). Voice/video is deferred. The approved scope, limits, and flag rules are in the [US-035 rich-chat policy contract](https://github.com/comp313-g1/HackMatch/blob/e09280a75cc8ab77eddf7a71d960f623c33efb09/docs/04_requirements/us035_rich_chat_policy.md). Where this manual and the code differ, the code and its tests govern.
 
 | Feature | Tasks | Persistence and delivery | Why |
 |---|---|---|---|
@@ -913,6 +918,26 @@ The seed never bypasses MFA. Seeded accounts are verified in Firebase/PostgreSQL
 
 GitHub Actions uses Node 22 and runs dependency installation, commit-message validation for pull requests, lint, type-check, build, and coverage tests.
 
+### Release 2.1 regression procedures
+
+Run the [CI-equivalent scripts](../../.github/workflows/ci.yml) when verifying a fresh checkout. For shorter checks, select the affected suites:
+
+```bash
+npm run test --prefix client -- src/App.test.tsx src/components/navigation/HeaderMenu.test.tsx
+npm run test --prefix server -- src/services/recommendations.test.ts src/routes/recommendations.integration.test.ts
+npm run test --prefix server -- src/services/applicationQuota.test.ts src/routes/applications.routes.test.ts
+```
+
+The [US-018 PostgreSQL suite](../../server/src/db/applications.quota.postgres.integration.test.ts) is opt-in. On a disposable server at `127.0.0.1`, provide the `anon`, `authenticated` and `service_role` roles and a login that can create databases. It uses independent sessions, applies the relevant migrations in a temporary database and removes it on teardown. Do not point a local port or tunnel at production.
+
+```bash
+RUN_DB_INTEGRATION=1 US018_POSTGRES_PORT=5432 npm run test --prefix server -- applications.quota.postgres.integration.test.ts
+```
+
+Use the actual disposable PostgreSQL port. The test reads optional `US018_POSTGRES_USER` and `US018_POSTGRES_PASSWORD` from the local environment. The same gate also exists on other database suites, so keep the file filter when running this specific test. For the earlier successful real PostgreSQL result and the candidate recheck with the gate off, see [release evidence](../releases/release-2.1.md#verified-snapshots).
+
+For accessibility checks, drive registration, sign-in, account/admin navigation, and the application dialog with the keyboard. In the dialog, cycle with Tab and Shift+Tab, then use Escape and check that focus returns to Apply. Check Back/Forward history and look for horizontal scrolling or clipped controls at the [five tested viewport sizes](../releases/release-2.1.md#accessibility-evidence). Use axe alongside keyboard checks and review results that require manual inspection.
+
 ### Story-focused commands
 
 | Purpose | Command |
@@ -1037,6 +1062,10 @@ Operational rules:
 4. Sign in through the normal OTP flow.
 5. Avoid password rotation/reset unless explicitly required.
 
+### Release 2.1 integration smoke checks
+
+During final integration, record the deployed frontend and API SHAs and CI result against the integrated `main` commit. Verify the frontend loads, its `/api` rewrite reaches the expected backend, and `GET /api/health` responds. Confirm migration `0069` on the approved target before validating the quota. With an authorized dedicated account, confirm password login and mandatory email OTP. Confirm expected reaction and typing capability values and verify that production attachments are disabled. Record skipped or unavailable checks with the deployed SHA. [#465 cancellation and handoff](https://github.com/comp313-g1/HackMatch/issues/465#issuecomment-7824627789)
+
 ## 19. Troubleshooting
 
 | Symptom | Likely cause | Action |
@@ -1079,14 +1108,14 @@ Operational rules:
 
 ## 20. Known implementation constraints
 
-- The schema and several RPCs still require internal events. Availability uses a deterministic platform-pool event, while team creation uses shadow events. Some remaining recommendation, quota, lifecycle, and roster checks are still event-oriented internally.
+- The schema and several RPCs still require internal events. Availability uses a deterministic platform-pool event, while team creation uses shadow events. Some lifecycle and roster checks still use those records internally. Application quota and candidate fallback eligibility use the scopes described in Sections 10 and 11.
 - The current client does not require event selection, but some validation/API compatibility fields and UI wording may still mention events or hackathons.
 - Team capacity defaults to four in the current product design, while physical event bounds and current validators can permit configured sizes outside that default.
 - New MFA challenge creation and some ADMIN moderation/account-enforcement workflows consist of sequential cross-service or multi-write operations rather than a single distributed transaction. Retry only after inspecting resulting state.
 - Cloud deployments on Render Free tier block outbound SMTP ports (`25`, `465`, `587`), so production MFA OTP delivery on that tier requires `BREVO_API_KEY` with a verified `SMTP_FROM` address over HTTPS (`443`).
 - ADMIN account enforcement supports suspension and deletion processing, but not unsuspension/reactivation through the current API.
 - Public chat is global to verified active participants. Peer presence discovery policy remains undefined. Private team channels (US-031) are implemented end to end except automatic provisioning: nothing creates a team's channel when the team is created, so a team has no chat until a channel is provisioned. US-034 badges update on initial load and relevant chat actions; they do not add realtime message delivery or constant per-channel polling.
-- US-035 reactions, typing indicators, and attachments (#405–#411) are available only while their independent server flags are on (scope approved in the [US-035 policy contract](../04_requirements/us035_rich_chat_policy.md)). There is no approved malware scanner, so attachments are `not_scanned`, never described as clean, and unavailable under `NODE_ENV=production`. Attachment-only messages are not supported. Typing delivery is in-process and reaches only viewers on the same server instance, and the reaction and typing rate limits are per instance and reset on restart. Voice/video is deferred.
+- US-035 reactions, typing indicators, and attachments (#405–#411) are available only while their independent server flags are on (scope approved in the [US-035 policy contract](https://github.com/comp313-g1/HackMatch/blob/e09280a75cc8ab77eddf7a71d960f623c33efb09/docs/04_requirements/us035_rich_chat_policy.md)). There is no approved malware scanner, so attachments are `not_scanned`, never described as clean, and unavailable under `NODE_ENV=production`. Attachment-only messages are not supported. Typing delivery is in-process and reaches only viewers on the same server instance, and the reaction and typing rate limits are per instance and reset on restart. Voice/video is deferred.
 - Direct messages (US-032) have:
   - a back end and inbox/conversation screens;
   - **Message** launchers on the owner's candidate-directory cards, application-review cards and team roster (#432);

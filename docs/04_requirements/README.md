@@ -1,5 +1,7 @@
 # Functional and Non-Functional Requirements: Overview and Guide
 
+Start with the [current requirements](functional_nonfunctional_requirements.md) and [Release 2.1 evidence](../releases/release-2.1.md).
+
 ## What Are Functional and Non-Functional Requirements?
 
 In software development, requirements are formal specifications of what a system must do and how it must behave. Requirements bridge the gap between high-level product concepts (like user stories) and detailed technical designs. They provide a common language for product managers, designers, developers, and QA engineers.

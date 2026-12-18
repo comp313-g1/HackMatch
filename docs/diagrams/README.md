@@ -15,12 +15,12 @@ This is the single documentation and navigation source for HackMatch engineering
 | Item | Count |
 |---|---:|
 | Diagrammed User Stories | 31 |
-| Mermaid sources | 91 |
-| Matching rendered diagram PNGs | 91 |
+| Mermaid sources | 93 |
+| Matching rendered diagram PNGs | 93 |
 | Shared reference images | 1 |
 | Final Technical Report PNGs | 9 |
 | Final Technical Report editable drawing sources | 1 |
-| Total PNG files | 101 |
+| Total PNG files | 103 |
 
 ## Diagram and visual conventions
 
@@ -68,11 +68,20 @@ These nine figures preserve the PNGs from **Section 3** and **Appendix A** of th
 | #461 · [US-015](../02_user_stories/user_stories.md#us-015) | When the membership refresh fails, recommendation eligibility uses the requesting team's confirmed roster. Ranked and unranked cards use the same projection. [Recommendation service](../../server/src/services/recommendations.ts) | Team-lead use cases and service boundaries still apply. The [older recommendation sequence](US-015/US-015-candidate-recommendation-sequence.mmd) records the pre-fix event-scoped fallback. |
 | #462 · [US-001](../02_user_stories/user_stories.md#us-001), [US-003](../02_user_stories/user_stories.md#us-003), [US-004](../02_user_stories/user_stories.md#us-004) | Password sign-in waits for the challenge response. An unverified account returns to email verification and resend, while verified sign-in still requires email OTP. [Sign-in form](../../client/src/components/auth/LoginForm.tsx) · [App routing](../../client/src/App.tsx) | The submitted use-case, identity class, and component views show responsibilities and boundaries. The post-challenge UI branch is outside their scope. |
 
-The cross-check found no need to redraw the nine submitted figures. The original images and the earlier story diagrams remain available as historical references for the behaviors called out above.
+The nine submitted figures remain as the report baseline. The release-specific sequences below show the changed control flow.
+
+## Release 2.1 updated workflows
+
+| Workflow | Release 2.1 diagram | Historical comparison |
+| --- | --- | --- |
+| [US-015](../02_user_stories/user_stories.md#us-015) recommendation fallback | [PNG](US-015/US-015-release-2.1-recommendation-sequence.png), [editable Mermaid](US-015/US-015-release-2.1-recommendation-sequence.mmd). Roster reuse after a refresh failure and shared privacy projection. | [Pre-fix PNG](US-015/US-015-candidate-recommendation-sequence.png), [source](US-015/US-015-candidate-recommendation-sequence.mmd) |
+| [US-018](../02_user_stories/user_stories.md#us-018) application submission | [PNG](US-018/US-018-release-2.1-submission-sequence.png), [editable Mermaid](US-018/US-018-release-2.1-submission-sequence.mmd). Applicant-row lock, global pending count, and atomic writes. | [Pre-0069 PNG](US-018/US-018-application-submission-sequence.png), [source](US-018/US-018-application-submission-sequence.mmd) |
+
+[Release 2.1 notes](../releases/release-2.1.md) link the supporting regression and browser evidence.
 
 ## User Story diagram index
 
-Every link below resolves from this central README. “Source” opens the editable Mermaid file.
+This table preserves the story diagrams and their audit statuses at the report baseline. For current sequences affected by Release 2.1, use the [updated workflows](#release-21-updated-workflows). “Source” opens the editable Mermaid file.
 
 | User Story | Status | Diagrams |
 |---|---|---|
@@ -115,9 +124,9 @@ Every link below resolves from this central README. “Source” opens the edita
 | US-007 | Post-MVP / out of #426 scope | No current implementation diagram was required; it remains intentionally undiagrammed. |
 | US-008, US-009, US-010 | Deprecated | Removed by the Event-Free Architecture and intentionally omitted. |
 
-## Important repository-audit notes
+## Historical repository-audit notes
 
-These notes preserve the material gaps identified during the diagram audits. For the later US-015 recommendation fallback and US-018 quota corrections, see the [Release 2.1 cross-check](#release-21-cross-check).
+These notes preserve the material gaps identified at the report baseline. For the later US-015 and US-018 corrections, see the [Release 2.1 updated workflows](#release-21-updated-workflows).
 
 | Story | Key implementation gaps or constraints |
 |---|---|

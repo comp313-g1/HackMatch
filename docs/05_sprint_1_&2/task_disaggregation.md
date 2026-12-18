@@ -1,12 +1,10 @@
 # Task Disaggregation
 
-This document preserves the authoritative Sprint 1 task tracking and extends it with Iteration 2 planning. Existing completed rows mirror the task-tracking workbook; newly planned Iteration 2 rows use blank **Actual (h)** cells until the workbook is updated with recorded effort.
-
-Iteration 2 status at this update: US-007 is done and outside the active scope, US-014 is completed, US-021 is in progress, and the remaining Should-Haves precede the May-Haves in the task order below.
+This is a historical planning snapshot. It preserves the Sprint 1 register and the proposed Iteration 2 work as recorded at the time. The [Release and iteration history](../releases/iteration-history.md#release-11-and-the-submitted-sprint-2-baseline) gives the reconciled historical totals. Later workbook updates are tracked in [#469](https://github.com/comp313-g1/HackMatch/issues/469).
 
 **Note:** In the **Previous assignee** column, `—` means the task was **not reassigned** — the previous assignee and the current assignee are the same (ownership did not change during reassignment of tasks).
 
-## Dashboard summary
+## Dashboard summary at the planning snapshot
 
 | Metric | Value |
 |---|---:|
@@ -28,7 +26,7 @@ Iteration 2 status at this update: US-007 is done and outside the active scope, 
 | Mohmedjuber | 14 | 20.50 | 0.00 |
 | Edgar | 16 | 23.25 | 0.00 |
 
-## Task tracking
+## Task tracking at the planning snapshot
 
 ### [US-001](../02_user_stories/user_stories.md#us-001)
 
