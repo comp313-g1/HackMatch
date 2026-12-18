@@ -1,15 +1,19 @@
 import React from 'react';
 import { render, screen, fireEvent, within, act, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   applyActionCode,
   onAuthStateChanged,
   onIdTokenChanged,
   getIdTokenResult,
+  signInWithEmailAndPassword,
+  signOut,
   type User,
+  type UserCredential,
   type IdTokenResult,
 } from 'firebase/auth';
 import App from './App';
+import { auth } from './config/firebase';
 import { fetchAuditRecords } from './components/audit/auditApi';
 import { listNotifications, markNotificationRead } from './components/notifications/notificationsApi';
 import {
@@ -29,6 +33,7 @@ vi.mock('firebase/auth', async (importOriginal) => {
     applyActionCode: vi.fn(),
     checkActionCode: vi.fn(),
     signOut: vi.fn(),
+    signInWithEmailAndPassword: vi.fn(),
     getIdTokenResult: vi.fn(),
     getIdToken: vi.fn().mockResolvedValue('mock-token'),
     onAuthStateChanged: vi.fn((_auth: unknown, cb: (user: User | null) => void) => {
@@ -582,6 +587,33 @@ describe('App Component (View Routing and Integration)', () => {
     expect(await screen.findByTestId('recommended-teams-empty')).toBeInTheDocument();
   });
 
+  it('keeps keyboard focus in the application dialog and restores the Apply trigger', async () => {
+    window.history.pushState({}, '', '/?view=recommended-teams');
+    mockSignedInUser({ mfaComplete: true, role: 'PART' });
+    vi.mocked(fetchRecommendedTeams).mockResolvedValue(recommendationList());
+
+    render(<App />);
+    const trigger = await screen.findByRole('button', { name: /apply to civic signal/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole('dialog', { name: /apply to join civic signal/i });
+    const close = within(dialog).getByRole('button', { name: /^close$/i });
+    const cancel = within(dialog).getByRole('button', { name: /^cancel$/i });
+    await waitFor(() => expect(dialog).toHaveFocus());
+
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(cancel).toHaveFocus();
+    fireEvent.keyDown(cancel, { key: 'Tab' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(cancel).toHaveFocus();
+
+    fireEvent.keyDown(cancel, { key: 'Escape' });
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('keeps the recommended team and draft when existing US-018 validation fails (#157)', async () => {
     window.history.pushState({}, '', '/?view=recommended-teams');
     mockSignedInUser({ mfaComplete: true, role: 'PART' });
@@ -886,6 +918,170 @@ describe('App Component (View Routing and Integration)', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^sign in$/i })).not.toBeInTheDocument();
     expect(await screen.findByTestId('header-verification-pending')).toBeInTheDocument();
+  });
+
+  describe('password sign-in before Firebase email verification (#462)', () => {
+    const email = 'awaiting-verification@example.com';
+    let previousUser: User | null;
+    let verified = false;
+    let mfaComplete = false;
+
+    beforeEach(() => {
+      previousUser = auth.currentUser;
+      verified = false;
+      mfaComplete = false;
+      window.history.pushState({}, '', '/?view=login');
+
+      const listeners = new Set<(user: User | null) => void>();
+      const emitUser = (user: User | null) => {
+        Reflect.set(auth, 'currentUser', user);
+        for (const listener of listeners) listener(user);
+      };
+      const subscribe = ((_auth: unknown, callback: (user: User | null) => void) => {
+        listeners.add(callback);
+        callback(auth.currentUser);
+        return () => { listeners.delete(callback); };
+      }) as typeof onAuthStateChanged;
+      Reflect.set(auth, 'currentUser', null);
+      vi.mocked(onAuthStateChanged).mockImplementation(subscribe);
+      vi.mocked(onIdTokenChanged).mockImplementation(subscribe);
+      vi.mocked(signInWithEmailAndPassword).mockImplementation(async () => {
+        const user = { uid: 'password-participant', email, emailVerified: verified } as User;
+        emitUser(user);
+        return { user } as UserCredential;
+      });
+      vi.mocked(signOut).mockImplementation(async () => { emitUser(null); });
+      vi.mocked(getIdTokenResult).mockImplementation(async () => ({
+        claims: {
+          auth_time: '1792000000',
+          role: 'PART',
+          ...(mfaComplete ? { mfa_auth_time: 1792000000 } : {}),
+        },
+        authTime: '',
+        expirationTime: '',
+        issuedAtTime: '',
+        signInProvider: 'password',
+        signInSecondFactor: null,
+        token: 'fixture-token',
+      }));
+    });
+
+    afterEach(() => {
+      Reflect.set(auth, 'currentUser', previousUser);
+      vi.mocked(signOut).mockReset();
+      vi.mocked(signInWithEmailAndPassword).mockReset();
+      vi.unstubAllGlobals();
+    });
+
+    function submitPassword() {
+      const main = within(screen.getByRole('main'));
+      fireEvent.change(main.getByLabelText(/email address/i), { target: { value: email } });
+      fireEvent.change(main.getByLabelText(/password/i), { target: { value: 'Fixture1!Password' } });
+      fireEvent.click(main.getByRole('button', { name: /^sign in$/i }));
+    }
+
+    it('keeps unverified sign-in out of OTP, resends the link, and requires OTP after verification', async () => {
+      let respondToChallenge!: (response: Response) => void;
+      const pendingChallenge = new Promise<Response>((resolve) => { respondToChallenge = resolve; });
+      let resendCalls = 0;
+      const fetchMock = vi.fn(async (url: string) => {
+        switch (url) {
+          case '/api/auth/account-status':
+          case '/api/auth/verify-email':
+            return Response.json({});
+          case '/api/auth/mfa/challenge':
+            return verified ? Response.json({
+              requiresOtp: true,
+              challengeId: 'verified-login-challenge',
+              email,
+              expiresInSeconds: 600,
+            }) : pendingChallenge;
+          case '/api/auth/resend-verification':
+            resendCalls += 1;
+            return resendCalls === 1
+              ? Response.json({ error: 'Email delivery failed. Try again.' }, { status: 502 })
+              : Response.json({});
+          case '/api/auth/mfa/verify':
+            mfaComplete = true;
+            return Response.json({ verified: true });
+          default:
+            return Response.json({}, { status: 404 });
+        }
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      render(<App />);
+      submitPassword();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/auth/mfa/challenge', expect.anything()));
+      await act(async () => { await Promise.resolve(); });
+      expect(new URLSearchParams(window.location.search).get('view')).toBe('login');
+      expect(within(primaryNav()).queryByRole('button', { name: /^my teams$/i })).not.toBeInTheDocument();
+
+      await act(async () => {
+        respondToChallenge(Response.json({ code: 'EMAIL_NOT_VERIFIED' }, { status: 403 }));
+      });
+      expect(await screen.findByRole('heading', { level: 2, name: 'Email Verification' })).toBeInTheDocument();
+      expect(screen.getByText(/verify your email address before signing in/i)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Two-Factor Authentication' })).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /email address/i })).toHaveValue(email);
+      expect(auth.currentUser).toBeNull();
+      expect(signOut).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/mfa/challenge')).toHaveLength(1);
+
+      const resendButton = screen.getByRole('button', { name: /send verification link/i });
+      fireEvent.click(resendButton);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/email delivery failed/i);
+      fireEvent.click(resendButton);
+      expect(await screen.findByText(/a new verification link has been sent/i)).toBeInTheDocument();
+      expect(resendButton).toBeDisabled();
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/resend-verification', expect.objectContaining({
+        body: JSON.stringify({ email }),
+      }));
+      expect(auth.currentUser).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: /back to sign in/i }));
+      expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+      expect(screen.queryByText(/participant account verified/i)).not.toBeInTheDocument();
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/auth/mfa/verify')).toBe(false);
+
+      act(() => {
+        window.history.pushState({}, '', '/?view=account');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      expect(await screen.findByText(/you are not signed in/i)).toBeInTheDocument();
+
+      mockApplyActionCode.mockImplementationOnce(async () => { verified = true; });
+      act(() => {
+        window.history.pushState({}, '', '/?mode=verifyEmail&oobCode=fixture-code');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      fireEvent.click(await screen.findByRole('button', { name: /proceed to sign in/i }));
+      expect(auth.currentUser).toBeNull();
+      submitPassword();
+      expect(await screen.findByRole('heading', { name: /enter verification code/i })).toBeInTheDocument();
+      expect(within(primaryNav()).queryByRole('button', { name: /^my teams$/i })).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText(/6-digit code/i), { target: { value: '123456' } });
+      fireEvent.click(screen.getByRole('button', { name: /verify code/i }));
+      expect(await within(primaryNav()).findByRole('button', { name: /^my teams$/i })).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/mfa/verify', expect.objectContaining({
+        body: JSON.stringify({ challengeId: 'verified-login-challenge', code: '123456' }),
+      }));
+    });
+
+    it('keeps an unrelated account-check failure on sign-in and clears the Firebase identity', async () => {
+      const fetchMock = vi.fn(async () =>
+        Response.json({ code: 'SERVICE_UNAVAILABLE' }, { status: 503 })
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      render(<App />);
+      submitPassword();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/sign-in failed/i);
+      expect(new URLSearchParams(window.location.search).get('view')).toBe('login');
+      expect(auth.currentUser).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/mfa/challenge', expect.anything());
+    });
   });
 
   it('clears verification-pending header when id token gains MFA claim after OTP (#355)', async () => {

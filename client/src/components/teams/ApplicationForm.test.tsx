@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { ApplicationForm } from './ApplicationForm';
 import { ApplicationFormPanel } from './ApplicationFormPanel';
 import * as applicationsApi from './applicationsApi';
@@ -84,6 +84,41 @@ describe('ApplicationForm (US-018 / #171)', () => {
 });
 
 describe('ApplicationFormPanel (US-018 / #171)', () => {
+  it('preserves typing focus across parent re-renders and closes with the latest callback', async () => {
+    const initialClose = vi.fn();
+    const latestClose = vi.fn();
+    const view = (selected: OpenTeamApplyTarget | null, onClose: () => void) => (
+      <>
+        <button type="button">Apply</button>
+        <ApplicationFormPanel target={selected} onClose={onClose} />
+      </>
+    );
+    const { rerender } = render(view(null, initialClose));
+    const trigger = screen.getByRole('button', { name: 'Apply' });
+    trigger.focus();
+    rerender(view(target, initialClose));
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveFocus());
+
+    const message = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /message/i });
+    message.focus();
+    fireEvent.change(message, { target: { value: 'I can help with the interface.' } });
+    message.setSelectionRange(5, 5);
+    rerender(view({ ...target }, latestClose));
+    await act(async () => {
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+    });
+
+    expect(message).toHaveFocus();
+    expect(message).toHaveValue('I can help with the interface.');
+    expect(message.selectionStart).toBe(5);
+    fireEvent.keyDown(message, { key: 'Escape' });
+    expect(initialClose).not.toHaveBeenCalled();
+    expect(latestClose).toHaveBeenCalledTimes(1);
+    rerender(view(null, latestClose));
+    expect(trigger).toHaveFocus();
+  });
+
   beforeEach(() => {
     submitMock.mockReset();
   });

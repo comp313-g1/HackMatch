@@ -1,5 +1,7 @@
 # User Stories: Overview and Guide
 
+Start with the [canonical user stories](user_stories.md) and [US-036 release verification](user_stories.md#us-036).
+
 ## What Are User Stories?
 
 A user story is a concise, user-centric description of a feature, capability, or requirement that your software system must deliver. Unlike traditional requirement documents that focus on technical specifications, user stories focus on *what* users need to accomplish and *why* it matters to them. User stories are intentionally brief and human-readable, serving as prompts for conversation and collaboration between product managers, designers, developers, and stakeholders.

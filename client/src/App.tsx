@@ -225,6 +225,7 @@ export function App(): React.JSX.Element {
   const [signingOut, setSigningOut] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [otpChallenge, setOtpChallenge] = useState<OtpChallenge | null>(null);
+  const [passwordSignInPending, setPasswordSignInPending] = useState(false);
   const [requestsTab, setRequestsTab] = useState<RequestsTab>(getInitialRequestsTab);
   const [directMessageRequest, setDirectMessageRequest] = useState<DirectMessageOpenRequest | null>(null);
   const directMessageRequestCounter = useRef(0);
@@ -233,26 +234,29 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
+    let tokenCheck = 0;
     // onIdTokenChanged covers sign-in/out AND post-MFA token refresh (claim updates).
     // onAuthStateChanged alone left the header stuck on "Verification pending" after OTP (#355).
     const unsubscribe = onIdTokenChanged(auth, (user) => {
+      const check = ++tokenCheck;
       setCurrentUser(user);
       if (!user) {
         setMfaComplete(false);
         setAuthRole(null);
+        setOtpChallenge(null);
         return;
       }
       setMfaComplete(null);
       setAuthRole(null);
       void getIdTokenResult(user)
         .then((result) => {
-          if (cancelled) return;
+          if (cancelled || check !== tokenCheck) return;
           const claims = result.claims as Record<string, unknown>;
           setMfaComplete(hasCompletedMfa(claims));
           setAuthRole(readAppRole(claims));
         })
         .catch(() => {
-          if (cancelled) return;
+          if (cancelled || check !== tokenCheck) return;
           // Fail closed: treat as verification still required (do not show full session nav).
           setMfaComplete(false);
           setAuthRole(null);
@@ -483,16 +487,16 @@ export function App(): React.JSX.Element {
   }, []);
 
   // #355 — full app chrome only after Firebase user + MFA claim; primary auth alone is not a session.
-  const sessionReady = Boolean(currentUser) && mfaComplete === true;
-  const verificationPending = Boolean(currentUser) && mfaComplete === false;
+  const sessionReady = !passwordSignInPending && Boolean(currentUser) && mfaComplete === true;
+  const verificationPending = !passwordSignInPending && Boolean(currentUser) && mfaComplete === false;
   // #359 — ADMIN-only nav links; missing/invalid claim never unlocks admin chrome.
   const showAdminNav = sessionReady && authRole === 'ADMIN';
   const participantIdentifier =
     currentUser?.displayName ||
     (currentUser?.email ? currentUser.email.split('@')[0] : 'participant');
 
-  // Password auth can succeed while OTP is rate-limited; do not leave Sign In open
-  // under a "Verification pending" / Sign out (Name) header.
+  // Resume an existing primary sign-in. A password attempt in progress owns its navigation
+  // until the backend accepts the email for OTP or returns an error.
   useEffect(() => {
     if (!verificationPending) return;
     if (currentView === 'login' || currentView === 'register') {
@@ -534,7 +538,7 @@ export function App(): React.JSX.Element {
           </button>
 
           {/* Desktop Primary Nav (#358) */}
-          <nav className="hidden md:flex md:ml-auto items-center gap-2 lg:gap-3" aria-label="Primary">
+          <nav className="hidden lg:flex lg:ml-auto items-center gap-3" aria-label="Primary">
             <button
               type="button"
               onClick={goToBrowseTeams}
@@ -670,18 +674,18 @@ export function App(): React.JSX.Element {
 
           {/* US-021 — notification bell for signed-in participants (ADMIN has no participant alerts). */}
           {sessionReady && !showAdminNav && (
-            <div className="ml-auto md:ml-0">
+            <div className="ml-auto lg:ml-0">
               <NotificationBell onNavigate={handleNotificationNavigate} />
             </div>
           )}
 
-          {/* Mobile Menu Button per wireframe (md:hidden) */}
+          {/* Use the collapsed menu until the full navigation has room. */}
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isMobileMenuOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-cream-200 text-ink md:hidden focus:outline-none focus:ring-2 focus:ring-forest"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-cream-200 text-ink lg:hidden focus:outline-none focus:ring-2 focus:ring-forest"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -715,7 +719,7 @@ export function App(): React.JSX.Element {
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
           <div
-            className="md:hidden border-t border-cream-200 bg-cream-50 px-4 pt-3 pb-4 space-y-2"
+            className="lg:hidden border-t border-cream-200 bg-cream-50 px-4 pt-3 pb-4 space-y-2"
             role="region"
             aria-label="Mobile navigation"
           >
@@ -1199,6 +1203,7 @@ export function App(): React.JSX.Element {
             </h1>
             <EmailVerificationView
               initialEmail={verificationEmail}
+              onBackToSignIn={goToLogin}
               onNavigateToSignIn={() => {
                 setStatusNotice('Participant account verified! You can now sign in.');
                 setCurrentView('login');
@@ -1215,6 +1220,14 @@ export function App(): React.JSX.Element {
               Sign In
             </h1>
             <LoginForm
+              onPrimaryAuthPendingChange={setPasswordSignInPending}
+              onEmailVerificationRequired={({ email, message }) => {
+                setOtpChallenge(null);
+                setVerificationEmail(email);
+                setStatusNotice(message);
+                closeMenus();
+                setCurrentView('verify');
+              }}
               onNavigateToRegister={() => setCurrentView('register')}
               onNavigateToPasswordRecovery={(email) => {
                 setRecoveryEmail(email ?? '');
@@ -1292,7 +1305,7 @@ export function App(): React.JSX.Element {
 
       {/* Semantic Footer Landmark */}
       <footer className="border-t border-cream-200 bg-cream-50 py-6" role="contentinfo">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center text-sm text-ink-muted">
+        <div className={`max-w-7xl mx-auto pr-4 sm:pr-6 lg:pr-8 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center text-sm text-ink-muted ${sessionReady ? 'pl-24 min-[1440px]:pl-8' : 'pl-4 sm:pl-6 lg:pl-8'}`}>
           <p>© 2026 HackMatch Team 1. All rights reserved.</p>
           <p>HackMatch</p>
         </div>

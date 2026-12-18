@@ -2,7 +2,7 @@
  * US-018 / #170 Real Postgres application model integration tests.
  *
  * Covers message length, Pending+slot CHECK, duplicate pending-per-team unique,
- * 3 pending-per-event quota via submit_team_application, and owner alerts.
+ * platform-wide pending quota via submit_team_application, and owner alerts.
  * Gated by: process.env.RUN_DB_INTEGRATION === '1' against local Supabase only.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -11,7 +11,7 @@ import { getSupabaseClient } from './client.js';
 import { config } from '../config/index.js';
 import {
   APPLICATION_MESSAGE_MAX_LENGTH,
-  MAX_PENDING_APPLICATIONS_PER_EVENT,
+  MAX_PENDING_APPLICATIONS,
 } from './applicationModel.js';
 
 const isGated = process.env.RUN_DB_INTEGRATION !== '1';
@@ -251,6 +251,7 @@ describe.skipIf(isGated)('US-018 Application Model Postgres Suite (#170)', () =>
     expect(data.application.vacancy_id).toBe(vacancyId);
     expect(data.application.expires_at).toBeNull();
     expect(data.application.message).toBe(pitch);
+    expect(data.pendingCount).toBe(1);
     expect(data.pendingCountForEvent).toBe(1);
     expect(data.notice).toMatch(/Pending Review/i);
 
@@ -263,63 +264,62 @@ describe.skipIf(isGated)('US-018 Application Model Postgres Suite (#170)', () =>
     expect((alerts ?? []).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('blocks a 4th Pending Application in the same event while other events remain separate (FR-054)', async () => {
+  it('enforces the Pending Application limit across events (FR-054)', async () => {
     const applicant = await createParticipant('lim-app');
     const eventA = await createEvent('lim-a');
     const eventB = await createEvent('lim-b');
+    const teams = [];
 
-    // Distinct owners — one confirmed team ownership per participant per event
-    const teamsA = [];
-    for (let i = 0; i < MAX_PENDING_APPLICATIONS_PER_EVENT; i++) {
-      const owner = await createParticipant(`lim-a-owner-${i}`);
-      teamsA.push(await createTeamWithVacancy(owner.id, eventA.id, `Lim A${i}`));
+    for (let i = 0; i <= MAX_PENDING_APPLICATIONS; i++) {
+      const owner = await createParticipant(`lim-owner-${i}`);
+      const event = i === 1 || i === 2 ? eventB : eventA;
+      teams.push(await createTeamWithVacancy(owner.id, event.id, `Lim Team ${i}`));
     }
-    const ownerB = await createParticipant('lim-b-owner');
-    const teamB = await createTeamWithVacancy(ownerB.id, eventB.id, 'Lim B');
 
-    for (const t of teamsA) {
-      const { error } = await supabase.rpc('submit_team_application', {
+    for (const [index, team] of teams.slice(0, MAX_PENDING_APPLICATIONS).entries()) {
+      const { data, error } = await supabase.rpc('submit_team_application', {
         p_actor: applicant.id,
-        p_team: t.teamId,
-        p_vacancy: t.vacancyId,
+        p_team: team.teamId,
+        p_vacancy: team.vacancyId,
         p_message: null,
       });
       expect(error).toBeNull();
+      expect(data.pendingCount).toBe(index + 1);
+      expect(data.pendingCountForEvent).toBe(index === 0 ? 1 : index);
     }
 
-    // When both rules apply, the same-team conflict is the actionable cause.
+    // Same-team conflicts keep precedence at the platform quota.
     const { error: duplicateAtLimitErr } = await supabase.rpc('submit_team_application', {
       p_actor: applicant.id,
-      p_team: teamsA[0].teamId,
-      p_vacancy: teamsA[0].vacancyId,
+      p_team: teams[0].teamId,
+      p_vacancy: teams[0].vacancyId,
       p_message: null,
     });
-    expect(duplicateAtLimitErr).toBeTruthy();
-    expect(String(duplicateAtLimitErr?.message || '')).toMatch(
-      /DUPLICATE_PENDING_APPLICATION/i
-    );
-    expect(String(duplicateAtLimitErr?.details || '')).toContain(teamsA[0].teamId);
+    expect(duplicateAtLimitErr?.message).toBe('DUPLICATE_PENDING_APPLICATION');
+    expect(duplicateAtLimitErr?.details).toContain(teams[0].teamId);
 
-    const ownerFourth = await createParticipant('lim-a-owner-4');
-    const fourth = await createTeamWithVacancy(ownerFourth.id, eventA.id, 'Lim A4');
+    const fourth = teams[MAX_PENDING_APPLICATIONS];
     const { error: fourthErr } = await supabase.rpc('submit_team_application', {
       p_actor: applicant.id,
       p_team: fourth.teamId,
       p_vacancy: fourth.vacancyId,
       p_message: null,
     });
-    expect(fourthErr).toBeTruthy();
-    expect(String(fourthErr?.message || '')).toMatch(/APPLICATION_PENDING_LIMIT/i);
-
-    const { data: otherEvent, error: otherErr } = await supabase.rpc('submit_team_application', {
-      p_actor: applicant.id,
-      p_team: teamB.teamId,
-      p_vacancy: teamB.vacancyId,
-      p_message: `${PREFIX} other event ok`,
+    expect(fourthErr?.message).toBe('APPLICATION_PENDING_LIMIT');
+    expect(JSON.parse(fourthErr?.details ?? '{}')).toEqual({
+      limit: MAX_PENDING_APPLICATIONS,
+      pendingCount: MAX_PENDING_APPLICATIONS,
+      eventId: eventA.id,
     });
-    expect(otherErr).toBeNull();
-    expect(otherEvent.application.status).toBe('Pending');
-    expect(otherEvent.application.event_id).toBe(eventB.id);
+
+    const { count, error: countError } = await supabase
+      .from('team_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('participant_id', applicant.id)
+      .eq('request_type', 'Application')
+      .eq('status', 'Pending');
+    expect(countError).toBeNull();
+    expect(count).toBe(MAX_PENDING_APPLICATIONS);
   });
 
   it('rejects duplicate pending application via submit RPC (FR-053)', async () => {

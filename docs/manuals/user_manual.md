@@ -4,7 +4,7 @@ This manual explains how to use the current HackMatch web application. It is wri
 
 | Item | Current manual scope |
 |---|---|
-| Version | 5.4 — Issue #451 update for completed US-035 rich chat interactions (reactions, typing indicators, and restricted file attachments) |
+| Version | Release 2.1. See [release evidence and limits](../releases/release-2.1.md). |
 | Covers | Registration, email verification, sign-in, email OTP, authenticator-app enrollment and management, password recovery, profiles, hackathon history and experience badges, Looking for Team, team discovery, candidate directory search, recruitment, requests, roster locking, notifications, private team workspace, team manifest export, abuse reporting, forums chat, private team chat, direct messages, chat unread/mention indicators, message reactions, typing indicators, restricted chat file attachments, chat moderation, and ADMIN screens (moderation, accounts, audit log) |
 | Does not cover | Removed hackathon-directory workflows (US-008–US-010), authenticator-code or recovery-code redemption at sign-in (not implemented), attachment-only messages, malware scanning of attachments (no scanner exists yet), voice or video (deferred), or other unimplemented features |
 | Sources checked | Current React components, Express routes and access middleware, tests, User Stories, requirements, and real application captures |
@@ -107,7 +107,7 @@ After OTP succeeds, the main navigation shows:
 
 Chat opens from the floating **Open chat** button at the lower-left corner. For a Participant, this button shows the total unread chat-message count in red and the total unread `@mention` count in amber. These chat indicators are separate from the general **Notifications** bell. An ADMIN also sees an **Admin ▾** menu containing **Moderation**, **Accounts**, and **Audit log**.
 
-On a small screen, choose **Open menu** to display the same destinations.
+Below 1024 CSS pixels, choose **Open menu** for navigation. With a keyboard, press Tab from the top of the page to reveal **Skip to main content**. The desktop Account and Admin menus support Home and End to move between actions. Escape closes a desktop menu and returns focus to its button.
 
 ## 4. Create and verify an account
 
@@ -139,10 +139,16 @@ For Google or GitHub, the optional consent checkbox controls whether HackMatch m
 **Purpose:** Establish a fully authenticated HackMatch session.
 
 1. Select **Sign in**.
-2. Enter **Email Address** and **Password**, then select **Sign In**. Provider users may instead use Google or GitHub from the provider entry point.
-3. HackMatch displays **Enter verification code** and sends a 6-digit code to the account email.
+2. Enter **Email Address** and **Password**, then select **Sign In**.
+3. When the email address is verified, HackMatch displays **Enter verification code** and sends a 6-digit code to that address.
 4. Enter the code within 10 minutes and select **Verify code**.
 5. If necessary, select **Resend code**. A resent code replaces the previous code.
+
+### Recover an unverified password sign-in
+
+If you see **Verify your email address before signing in**, use the link already sent to your inbox, or select **Send Verification Link** with your prefilled address. Choose **Back to Sign In** to return or use another account. After verifying the address, sign in again and complete the email OTP. The email-verification link and the login code serve separate steps.
+
+The Google and GitHub buttons are on **Create account**. Provider availability depends on the environment. See the [Release 2.1 observations](../releases/release-2.1.md#release-boundaries-and-integration).
 
 ![HackMatch email and password sign-in](../assets/wireframes/US-003-email-sign-in.png)
 
@@ -320,9 +326,11 @@ Recommendations are generated only for the signed-in Participant's own profile. 
 
 *Figure 6 — Slot-specific application form with its 250-character message counter.*
 
+While the dialog is open, Tab and Shift+Tab cycle between its controls. Press Escape to close it and return focus to **Apply** when the form is idle.
+
 Rules shown by the current UI:
 
-- A Participant may have at most 3 concurrent **Pending Review** applications across the platform.
+- A Participant may have at most three concurrent **Pending Review** applications across all teams. If three are already pending, withdraw one or wait for a decision before submitting another.
 - A duplicate pending application to the same team is rejected.
 - Withdrawing a pending application immediately frees one quota position.
 - Membership in another team does not by itself prevent applying to a different team.
@@ -410,7 +418,7 @@ Removing an open vacancy warns that its pending requests will be canceled. A con
 4. Review ranked eligible Looking-for-Team candidates and the displayed score contribution explanation.
 5. Select the invite action for the desired candidate and confirm the invitation.
 
-The rule-based score uses declared skills, role alignment, goal, and commitment hours. If ranking fails, the interface may provide an unranked eligible list rather than inventing scores.
+The rule-based score uses declared skills, role alignment, goal, and commitment hours. If ranking fails, the interface can show an unranked list with a temporary-unavailability notice. Eligibility remains scoped to the recruiting team, and both list modes show the same permitted candidate information.
 
 ### Direct invitation controls
 

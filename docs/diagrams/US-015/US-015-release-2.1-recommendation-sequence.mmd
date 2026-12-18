@@ -1,0 +1,27 @@
+sequenceDiagram
+    title HackMatch Release 2.1 - US-015 Recommendation Fallback
+    actor Owner as Team Lead
+    participant API as Express API
+    participant Service as Recommendation service
+    participant DB as PostgreSQL
+
+    Owner->>API: Request recommendations for an open vacancy
+    API->>Service: Authorize the verified owner and load the vacancy
+    Service->>DB: Read team, open vacancy and confirmed roster
+    DB-->>Service: Requesting-team context
+    Service->>DB: Refresh confirmed members by requesting team ID
+    alt Refresh available
+        DB-->>Service: Current roster entries
+        Service->>Service: Combine with the roster already loaded
+    else Refresh fails
+        Service->>Service: Keep the loaded requesting-team roster
+    end
+    Service->>DB: Load platform-wide Looking-for-Team candidates
+    Service->>Service: Revalidate eligibility and exclude owner and roster
+    alt Scoring succeeds
+        Service->>Service: Rank and explain eligible candidates
+    else Scoring fails
+        Service->>Service: Keep eligible candidates unranked with a notice
+    end
+    Service-->>API: Same permitted profile fields in both result modes
+    API-->>Owner: Ranked, unranked or empty result

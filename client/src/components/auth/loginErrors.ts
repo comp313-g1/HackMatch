@@ -31,6 +31,7 @@ export type LoginErrorKind =
   | 'throttled'
   | 'disabled'
   | 'suspended'
+  | 'unverified'
   | 'locked'
   | 'otp_delivery'
   | 'network'
@@ -108,8 +109,8 @@ export function describeLoginError(error: unknown): LoginError {
       };
     case 'EMAIL_NOT_VERIFIED':
       return {
-        kind: 'unknown',
-        message: 'A verified email is required before a login code can be sent.',
+        kind: 'unverified',
+        message: 'Verify your email address before signing in.',
       };
     case 'auth/network-request-failed':
       return {

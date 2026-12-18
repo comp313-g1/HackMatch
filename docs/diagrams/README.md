@@ -1,10 +1,10 @@
 # HackMatch Engineering Diagrams
 
-This is the single documentation and navigation source for HackMatch engineering diagrams. Mermaid (`.mmd`) files are the editable sources of truth; matching `.png` files are report-ready renders. Story folders contain diagram assets only.
+This is the single documentation and navigation source for HackMatch engineering diagrams. Story folders pair editable Mermaid (`.mmd`) sources with PNG renders. The submitted Final Technical Report figures have their own editable Python drawing source.
 
 ## Purpose and architecture baseline
 
-- [`../02_user_stories/user_stories.md`](../02_user_stories/user_stories.md) defines current Event-Free User Story behavior and traceability. The [requirements](../04_requirements/functional_nonfunctional_requirements.md) and [task disaggregation](../05_sprint_1/task_disaggregation.md) provide supporting requirements and acceptance-test traceability.
+- [`../02_user_stories/user_stories.md`](../02_user_stories/user_stories.md) defines current Event-Free User Story behavior and traceability. The [requirements](../04_requirements/functional_nonfunctional_requirements.md) and [task disaggregation](../05_sprint_1_%262/task_disaggregation.md) provide supporting requirements and acceptance-test traceability.
 - Source code, migrations, and tests determine each repository-audited implementation status.
 - Team formation, discovery, availability, recommendations, invitations, and applications are platform-wide. Backend shadow events are database-compatibility details, not user-selected events.
 - US-008, US-009, and US-010 are deprecated by the Event-Free Architecture and intentionally have no active diagrams.
@@ -15,10 +15,12 @@ This is the single documentation and navigation source for HackMatch engineering
 | Item | Count |
 |---|---:|
 | Diagrammed User Stories | 31 |
-| Mermaid sources | 91 |
-| Matching rendered diagram PNGs | 91 |
+| Mermaid sources | 93 |
+| Matching rendered diagram PNGs | 93 |
 | Shared reference images | 1 |
-| Total PNG files | 92 |
+| Final Technical Report PNGs | 9 |
+| Final Technical Report editable drawing sources | 1 |
+| Total PNG files | 103 |
 
 ## Diagram and visual conventions
 
@@ -41,9 +43,45 @@ This is the single documentation and navigation source for HackMatch engineering
 
 [`shared/HackMatch Supabase Schema ERD.png`](<shared/HackMatch Supabase Schema ERD.png>) is the existing project Supabase physical-schema ERD. It was retained—not recreated—as the visual-style and high-level relationship reference and has no repository Mermaid source. It may show legacy or backend-compatibility structures such as `events`; their presence does not make them user-facing workflows. Repository migrations and schema remain authoritative for exact physical structure.
 
+## Final Technical Report diagrams
+
+These nine figures preserve the PNGs from **Section 3** and **Appendix A** of the COMP313 Final Technical Report submitted on December 13, 2026. The source links jump to each drawing definition in the report's Python/Pillow renderer. The A8 figure extends the representative class view in Section 3.
+
+| Report section | Figure | Type and purpose | User Stories | Classification and editable source |
+|---|---|---|---|---|
+| Section 3 | [01a Use-case overview](final-technical-report/01a-Use-case-overview.png) | UML use-case diagram showing visitor, participant, team lead, and administrator interactions. The team lead role applies to the team's owner. | [US-001](../02_user_stories/user_stories.md#us-001), [US-011](../02_user_stories/user_stories.md#us-011), [US-012](../02_user_stories/user_stories.md#us-012), [US-013](../02_user_stories/user_stories.md#us-013), [US-018](../02_user_stories/user_stories.md#us-018), [US-022](../02_user_stories/user_stories.md#us-022), [US-025](../02_user_stories/user_stories.md#us-025), [US-026](../02_user_stories/user_stories.md#us-026), [US-027](../02_user_stories/user_stories.md#us-027), [US-028](../02_user_stories/user_stories.md#us-028), [US-030](../02_user_stories/user_stories.md#us-030) | Submitted baseline · [source](final-technical-report/render-report-diagrams.py#L206) |
+| Section 3 | [04a Recruitment class view](final-technical-report/04a-Class-recruitment.png) | UML class diagram showing recruitment interfaces, their relationships, and the team creation module's repository dependencies. | [US-006](../02_user_stories/user_stories.md#us-006), [US-012](../02_user_stories/user_stories.md#us-012), [US-017](../02_user_stories/user_stories.md#us-017), [US-018](../02_user_stories/user_stories.md#us-018), [US-022](../02_user_stories/user_stories.md#us-022) | Submitted baseline · [source](final-technical-report/render-report-diagrams.py#L81) |
+| Section 3 | [04b Identity, chat, and trust class view](final-technical-report/04b-Class-identity-chat-trust.png) | UML class diagram showing representative email OTP, authenticator enrollment, messaging, notification, and moderation contracts. | [US-004](../02_user_stories/user_stories.md#us-004), [US-021](../02_user_stories/user_stories.md#us-021), [US-026](../02_user_stories/user_stories.md#us-026), [US-029](../02_user_stories/user_stories.md#us-029), [US-030](../02_user_stories/user_stories.md#us-030), [US-032](../02_user_stories/user_stories.md#us-032), [US-033](../02_user_stories/user_stories.md#us-033) | Submitted baseline · [source](final-technical-report/render-report-diagrams.py#L99) |
+| Section 3 | [05 Recruitment object snapshot](final-technical-report/05-Object-recruitment.png) | UML object diagram showing an open team with an owner, a confirmed member, and one pending application for a Frontend vacancy. The diagram uses fictional rows and omits the internal event foreign key. | [US-012](../02_user_stories/user_stories.md#us-012), [US-018](../02_user_stories/user_stories.md#us-018) | Illustrative submitted snapshot · [source](final-technical-report/render-report-diagrams.py#L113) |
+| Section 3 | [06 System components](final-technical-report/06-Component-system.png) | UML component diagram showing the React client, Express API and services, Firebase Auth, Supabase data and conditional storage paths, and OTP email transport. | [US-003](../02_user_stories/user_stories.md#us-003), [US-004](../02_user_stories/user_stories.md#us-004), [US-012](../02_user_stories/user_stories.md#us-012), [US-021](../02_user_stories/user_stories.md#us-021), [US-035](../02_user_stories/user_stories.md#us-035) | Submitted architecture baseline · [source](final-technical-report/render-report-diagrams.py#L133) |
+| Section 3 | [07 Deployment topology](final-technical-report/07-Deployment-topology.png) | UML deployment diagram showing the browser, Vercel, Render, and hosted providers. Storage and mail paths reflect the report's configuration assumptions. | [US-002](../02_user_stories/user_stories.md#us-002), [US-003](../02_user_stories/user_stories.md#us-003), [US-004](../02_user_stories/user_stories.md#us-004), [US-035](../02_user_stories/user_stories.md#us-035) | Submitted topology baseline · [source](final-technical-report/render-report-diagrams.py#L152) |
+| Section 3 | [08 Monorepo packages](final-technical-report/08-Package-monorepo.png) | UML package diagram showing the client, server, database modules, and seed tooling coordinated by root npm scripts. | Cross-cutting package structure. Representative flows include [US-003](../02_user_stories/user_stories.md#us-003), [US-012](../02_user_stories/user_stories.md#us-012), and [US-018](../02_user_stories/user_stories.md#us-018). | Submitted architecture baseline · [source](final-technical-report/render-report-diagrams.py#L169) |
+| Section 3 | [14a Recruitment and compatibility ERD](final-technical-report/14a-ERD-recruitment-compatibility.png) | Focused physical ERD showing selected keys and cardinalities for participants, teams, vacancies, memberships, requests, and availability. Event references represent internal compatibility records. | [US-011](../02_user_stories/user_stories.md#us-011), [US-012](../02_user_stories/user_stories.md#us-012), [US-017](../02_user_stories/user_stories.md#us-017), [US-018](../02_user_stories/user_stories.md#us-018), [US-019](../02_user_stories/user_stories.md#us-019), [US-020](../02_user_stories/user_stories.md#us-020) | Submitted schema baseline · [source](final-technical-report/render-report-diagrams.py#L188) |
+| Appendix A | [A8 Rich-chat class view](final-technical-report/A8-Class-rich-chat.png) | UML class diagram showing reaction summary, attachment metadata, and direct-message thread repository contracts. | [US-032](../02_user_stories/user_stories.md#us-032), [US-035](../02_user_stories/user_stories.md#us-035) | Submitted baseline · [source](final-technical-report/render-report-diagrams.py#L251) |
+
+### Release 2.1 cross-check
+
+| Change | Current implementation | Impact on the submitted figures |
+|---|---|---|
+| #459 · [US-018](../02_user_stories/user_stories.md#us-018) | The database RPC locks the participant row and atomically counts Pending applications across all teams before inserting. Team and eligibility checks still use applicable internal compatibility data. [Migration 0069](../../supabase/migrations/0069_enforce_platform_application_quota.sql) | The recruitment class view, object snapshot, and ERD show shapes and relationships. The internal event keys remain valid, and the figures make no per-event quota claim. The [older application submission sequence](US-018/US-018-application-submission-sequence.mmd) reflects the pre-0069 audit. |
+| #460 · [US-018](../02_user_stories/user_stories.md#us-018) | An opt-in PostgreSQL test uses separate sessions to verify that a fourth Pending application is rejected across distinct teams and persists neither an extra request nor an owner alert. [Regression test](../../server/src/db/applications.quota.postgres.integration.test.ts) | Test coverage adds evidence for the existing workflow. The submitted application snapshot remains a valid single-request example. |
+| #461 · [US-015](../02_user_stories/user_stories.md#us-015) | When the membership refresh fails, recommendation eligibility uses the requesting team's confirmed roster. Ranked and unranked cards use the same projection. [Recommendation service](../../server/src/services/recommendations.ts) | Team-lead use cases and service boundaries still apply. The [older recommendation sequence](US-015/US-015-candidate-recommendation-sequence.mmd) records the pre-fix event-scoped fallback. |
+| #462 · [US-001](../02_user_stories/user_stories.md#us-001), [US-003](../02_user_stories/user_stories.md#us-003), [US-004](../02_user_stories/user_stories.md#us-004) | Password sign-in waits for the challenge response. An unverified account returns to email verification and resend, while verified sign-in still requires email OTP. [Sign-in form](../../client/src/components/auth/LoginForm.tsx) · [App routing](../../client/src/App.tsx) | The submitted use-case, identity class, and component views show responsibilities and boundaries. The post-challenge UI branch is outside their scope. |
+
+The nine submitted figures remain as the report baseline. The release-specific sequences below show the changed control flow.
+
+## Release 2.1 updated workflows
+
+| Workflow | Release 2.1 diagram | Historical comparison |
+| --- | --- | --- |
+| [US-015](../02_user_stories/user_stories.md#us-015) recommendation fallback | [PNG](US-015/US-015-release-2.1-recommendation-sequence.png), [editable Mermaid](US-015/US-015-release-2.1-recommendation-sequence.mmd). Roster reuse after a refresh failure and shared privacy projection. | [Pre-fix PNG](US-015/US-015-candidate-recommendation-sequence.png), [source](US-015/US-015-candidate-recommendation-sequence.mmd) |
+| [US-018](../02_user_stories/user_stories.md#us-018) application submission | [PNG](US-018/US-018-release-2.1-submission-sequence.png), [editable Mermaid](US-018/US-018-release-2.1-submission-sequence.mmd). Applicant-row lock, global pending count, and atomic writes. | [Pre-0069 PNG](US-018/US-018-application-submission-sequence.png), [source](US-018/US-018-application-submission-sequence.mmd) |
+
+[Release 2.1 notes](../releases/release-2.1.md) link the supporting regression and browser evidence.
+
 ## User Story diagram index
 
-Every link below resolves from this central README. “Source” opens the editable Mermaid file.
+This table preserves the story diagrams and their audit statuses at the report baseline. For current sequences affected by Release 2.1, use the [updated workflows](#release-21-updated-workflows). “Source” opens the editable Mermaid file.
 
 | User Story | Status | Diagrams |
 |---|---|---|
@@ -86,9 +124,9 @@ Every link below resolves from this central README. “Source” opens the edita
 | US-007 | Post-MVP / out of #426 scope | No current implementation diagram was required; it remains intentionally undiagrammed. |
 | US-008, US-009, US-010 | Deprecated | Removed by the Event-Free Architecture and intentionally omitted. |
 
-## Important repository-audit notes
+## Historical repository-audit notes
 
-These notes preserve the material gaps identified during the diagram audits without repeating each story’s full requirements.
+These notes preserve the material gaps identified at the report baseline. For the later US-015 and US-018 corrections, see the [Release 2.1 updated workflows](#release-21-updated-workflows).
 
 | Story | Key implementation gaps or constraints |
 |---|---|
@@ -136,4 +174,6 @@ US-030 is **Implemented (repository-audited)**. It was first diagrammed from the
 
 ## Rendering guidance
 
-Render every `.mmd` to a same-basename `.png` with the established Mermaid CLI workflow and a white background. Temporary tooling is acceptable, but diagram rendering must not add application dependencies or alter lockfiles. Validate Mermaid syntax, open the PNG, and check titles, legibility, clipping, overlaps, connectors, Event-Free terminology, and sensitive-data exclusion. The retained shared ERD is the sole PNG without a matching Mermaid source.
+Render story `.mmd` files to same-basename PNGs with the established Mermaid CLI workflow and a white background. Validate Mermaid syntax and check the renders for legibility, clipping, overlaps, connector clarity, Event-Free terminology, and sensitive-data exclusion.
+
+The report figures use the recovered [Python/Pillow renderer](final-technical-report/render-report-diagrams.py). With Pillow and Arial installed, run `python docs/diagrams/final-technical-report/render-report-diagrams.py path/to/new-output-directory` from the repository root. An optional `--font-dir` supplies `arial.ttf` and `arialbd.ttf` outside the Windows Fonts directory. The renderer requires a new output directory so existing report PNGs are preserved. The retained shared ERD has no editable source in the repository. Diagram tooling stays separate from the application dependencies and lockfiles.
