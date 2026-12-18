@@ -328,7 +328,7 @@ export function EmailVerificationView({
               <button
                 type="button"
                 onClick={onBackToSignIn}
-                className="text-sm font-medium text-forest-700 hover:text-forest-900 underline focus:outline-none"
+                className="text-sm font-medium text-forest-700 hover:text-forest-900 underline focus:outline-none focus:ring-2 focus:ring-forest rounded"
               >
                 Back to Sign In
               </button>

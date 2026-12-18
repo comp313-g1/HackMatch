@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApplicationForm } from './ApplicationForm';
 import {
   APPLICATION_MESSAGE_MAX_LENGTH,
@@ -31,12 +31,18 @@ export function ApplicationFormPanel({
 }: ApplicationFormPanelProps): React.JSX.Element | null {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
   const submittingRef = useRef(false);
   const [message, setMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ message?: string; vacancyId?: string }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const isOpen = target !== null;
+
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     submittingRef.current = submitting;
@@ -51,7 +57,7 @@ export function ApplicationFormPanel({
   }, [target?.teamId, target?.vacancyId, target?.slotId]);
 
   useEffect(() => {
-    if (!target) return;
+    if (!isOpen) return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const frame = window.requestAnimationFrame(() => {
@@ -61,7 +67,7 @@ export function ApplicationFormPanel({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !submittingRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -87,7 +93,7 @@ export function ApplicationFormPanel({
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus?.();
     };
-  }, [target, onClose]);
+  }, [isOpen]);
 
   if (!target) {
     return null;
