@@ -157,6 +157,8 @@ site_screenshots/
 *.docx
 *.zip
 *.xlsx
+# Canonical Release 2.1 task register
+!/docs/05_sprint_1_&2/task_disaggregation_final.xlsx
 
 # Developer scratchpad and local tasks
 brian_tasks/

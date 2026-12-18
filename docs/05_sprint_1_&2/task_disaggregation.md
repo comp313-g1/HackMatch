@@ -1,6 +1,59 @@
 # Task Disaggregation
 
-This is a historical planning snapshot. It preserves the Sprint 1 register and the proposed Iteration 2 work as recorded at the time. The [Release and iteration history](../releases/iteration-history.md#release-11-and-the-submitted-sprint-2-baseline) gives the reconciled historical totals. Later workbook updates are tracked in [#469](https://github.com/comp313-g1/HackMatch/issues/469).
+The [current Excel workbook](task_disaggregation_final.xlsx) is the authoritative source for recorded actual effort. This page mirrors the Release 2.1 records and retains the earlier Markdown planning register below. The historical workbook records for Iterations 1 and 2 remain unchanged.
+
+## Current workbook totals
+
+| Iteration | Tasks | Estimated (h) | Actual (h) | Actual minus estimate (h) |
+|---|---:|---:|---:|---:|
+| Iteration #1 | 175 | 210.65 | 165.449 | -45.201 |
+| Iteration #2 | 120 | 88.50 | 75.320 | -13.180 |
+| Iteration #3 | 4 | 7.50 | 2.390 | -5.110 |
+| Iteration #4 | 7 | 6.50 | 3.670 | -2.830 |
+| Project total | 306 | 313.15 | 246.829 | -66.321 |
+
+### Release 2.1
+
+| Scope and effort | Total |
+|---|---:|
+| Task records | 11 |
+| Original estimated hours | 14.00 |
+| Cancelled estimated hours | 1.00 |
+| Revised estimated hours | 13.00 |
+| Recorded actual hours | 6.060 |
+| Actual minus revised estimate (h) | -6.940 |
+| Completed tasks | 10 |
+| Cancelled tasks | 1 |
+| Outstanding tasks | 0 |
+
+Status counts apply to Release 2.1. Status dates are shown in EST. The completion date for #469 records workbook finalization. GitHub issue closure is tracked separately.
+
+### Iteration 3 · [US-036](../02_user_stories/user_stories.md#us-036)
+
+| Task | Description | Current assignee | Previous assignee | Estimate (h) | Actual (h) | Reason for variance | Issue | Status | Status date (EST) |
+|---|---|---|---|---:|---:|---|---|---|---|
+| Fix US-018 atomic platform-wide pending application limit | Enforce the maximum of three pending applications atomically across all teams, resolving US-018 AC3 / FR-054 while preserving existing authorization and validation rules. | Joel | — | 3.00 | 0.420 | The existing participant-level locking mechanism could be reused, eliminating the need for a new concurrency-control implementation. Existing test infrastructure and AI-assisted development also reduced implementation and verification time. | [#459](https://github.com/comp313-g1/HackMatch/issues/459) | Completed | 2026-12-14 |
+| Add US-018 cross-team concurrency and application quota regression tests | Add regression and concurrency tests for the platform-wide application quota, including simultaneous submissions to different teams and verification of persisted database state. | Joel | — | 2.00 | 0.470 | Reused the concurrency investigation, database testing infrastructure and implementation knowledge from #459. Existing application regression tests and AI-assisted development reduced the additional implementation and verification effort. | [#460](https://github.com/comp313-g1/HackMatch/issues/460) | Completed | 2026-12-14 |
+| Fix US-015 candidate recommendation fallback eligibility and privacy projection | Correct fallback candidate eligibility and privacy projections following the Event-Free transition. Add focused regression coverage. Conditional on available capacity. | Joel | — | 1.50 | 0.500 | The existing team-scoped roster and privacy projection could be reused, avoiding additional database changes or architectural refactoring. Existing test infrastructure and AI-assisted development reduced implementation and verification time. | [#461](https://github.com/comp313-g1/HackMatch/issues/461) | Completed | 2026-12-14 |
+| Fix US-003 unverified email/password sign-in flow | Handle the EMAIL_NOT_VERIFIED response correctly by directing unverified users to email verification instead of the login OTP screen. Preserve mandatory OTP for verified accounts. | Joel | — | 1.00 | 1.000 | — | [#462](https://github.com/comp313-g1/HackMatch/issues/462) | Completed | 2026-12-14 |
+
+### Iteration 4 · [US-036](../02_user_stories/user_stories.md#us-036)
+
+| Task | Description | Current assignee | Previous assignee | Estimate (h) | Actual (h) | Reason for variance | Issue | Status | Status date (EST) |
+|---|---|---|---|---:|---:|---|---|---|---|
+| Validate recruitment, placement and roster-lock workflows for Release 2.1 | Validate application, invitation, placement, membership and roster-lock workflows against the Release 2.1 candidate. | Brian | — | 1.50 | 1.470 | — | [#463](https://github.com/comp313-g1/HackMatch/issues/463) | Completed | 2026-12-14 |
+| Verify accessibility and mobile web responsiveness for Release 2.1 | Verify keyboard navigation, focus, browser navigation, menu accessibility and mobile responsiveness. Record remaining defects. | Joel | — | 1.00 | 0.920 | — | [#464](https://github.com/comp313-g1/HackMatch/issues/464) | Completed | 2026-12-17 |
+| Verify Release 2.1 deployment, CI and authentication smoke checks | Verify CI, deployment status, candidate commit SHA, health endpoints, authentication and production attachment restrictions. | — | — | 1.00 | 0.000 | Cancelled to avoid duplicating CI, deployment and authentication verification during final integration. | [#465](https://github.com/comp313-g1/HackMatch/issues/465) | Cancelled | 2026-12-17 |
+| Compare Release 2.1 against the submitted Sprint 2 baseline | Compare the Release 2.1 candidate against the Sprint 2 submission and document completed improvements, regression results and remaining limitations. | Joel | — | 1.00 | 0.350 | The original ZIP contained an identifiable commit SHA, enabling automated byte-for-byte baseline verification. Existing regression results and visual evidence were reused. | [#466](https://github.com/comp313-g1/HackMatch/issues/466) | Completed | 2026-12-17 |
+| Add Final Technical Report UML and ERD diagrams to repository documentation | Upload the nine additional UML and ERD diagram assets generated for the Final Technical Report and update their repository references. | Joel | — | 0.50 | 0.300 | — | [#467](https://github.com/comp313-g1/HackMatch/issues/467) | Completed | 2026-12-17 |
+| Synchronize repository documentation with Final Technical Report and Release 2.1 | Synchronize README files, release planning, architecture, testing, User Stories and manuals with submitted academic deliverables and verified Release 2.1 changes. | Joel | — | 1.00 | 0.330 | Existing technical reports, verified release evidence and automated documentation validation reduced the effort required for synchronization. | [#468](https://github.com/comp313-g1/HackMatch/issues/468) | Completed | 2026-12-17 |
+| Finalize task-disaggregation workbook with Release 2.1 estimated and actual effort | Append Release 2.1 tasks, accepted assignments, estimates and actual hours to the workbook. Verify dashboard totals and upload the finalized file. | Joel | — | 0.50 | 0.300 | Release 2.1 task rows and actuals were entered before finalization. Reusing the workbook formulas and issue records reduced the remaining effort. | [#469](https://github.com/comp313-g1/HackMatch/issues/469) | Completed | 2026-12-17 |
+
+The workbook records that #469 entered In Progress on December 17, 2026 at 7:31 PM EST. #463 actual effort comes from the manually updated workbook. The cancelled #465 record retains its original estimate and zero actual effort.
+
+## Historical planning snapshot
+
+The tables that follow preserve the earlier planning register as it was recorded. Use the workbook and the project totals above for current reporting.
 
 **Note:** In the **Previous assignee** column, `—` means the task was **not reassigned** — the previous assignee and the current assignee are the same (ownership did not change during reassignment of tasks).
 
